@@ -1,0 +1,2734 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة وترقيات طاقم الديسكورد</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        discord: {
+                            darkest: '#1e1f22',
+                            darker: '#2b2d31',
+                            main: '#313338',
+                            hover: '#383a40',
+                            blurple: '#5865f2',
+                            blurpleHover: '#4752c4',
+                            green: '#23a559',
+                            yellow: '#f0b232',
+                            red: '#da373c',
+                            text: '#dbdee1',
+                            muted: '#949ba4'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #232428;
+            color: #dbdee1;
+            font-family: 'Cairo', sans-serif;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #2b2d31;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e1f22;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #404249;
+        }
+        .tab-active {
+            background-color: #5865f2 !important;
+            color: #ffffff !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-discord-blurple selection:text-white">
+
+    <!-- الشريط العلوي الكلاسيكي -->
+    <header class="bg-discord-darker border-b border-white/10 shadow-lg sticky top-0 z-20">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-discord-blurple flex items-center justify-center text-white shadow-md">
+                    <i class="ph-fill ph-shield-star text-2xl"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 id="serverNameDisplay" class="font-extrabold text-white text-lg leading-tight">كيميونتي الأساطير</h1>
+                        <button onclick="openEditServerModal()" title="تعديل اسم السيرفر" class="text-discord-muted hover:text-white p-1 rounded-lg hover:bg-discord-hover transition">
+                            <i class="ph ph-pencil-simple text-sm"></i>
+                        </button>
+                    </div>
+                    <p class="text-xs text-discord-muted">بوابة الإدارة والترقيات • نظام الـ 3 نقاط</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 flex-wrap">
+                <div class="bg-discord-darkest rounded-xl px-3 py-1.5 border border-white/10 flex items-center gap-2.5">
+                    <img id="sessionAvatar" src="https://placehold.co/64x64/5865f2/ffffff?text=DC" alt="Avatar" class="w-7 h-7 rounded-full object-cover bg-discord-darker shrink-0" onerror="this.src='https://placehold.co/64x64/5865f2/ffffff?text=DC'">
+                    <div class="leading-tight">
+                        <p id="sessionName" class="text-xs font-bold text-white">غير مسجل دخول</p>
+                        <span id="sessionRoleBadge" class="text-[10px] text-discord-muted">وضع التصفح</span>
+                    </div>
+                    <button onclick="openLoginModal()" class="bg-discord-blurple hover:bg-discord-blurpleHover text-white text-xs font-bold px-2.5 py-1 rounded-lg transition">
+                        <span id="headerLoginBtnText">دخول</span>
+                    </button>
+                    <button id="logoutBtn" onclick="logoutSession()" title="تسجيل الخروج" class="hidden text-discord-muted hover:text-discord-red p-1 rounded-lg transition">
+                        <i class="ph ph-sign-out text-base"></i>
+                    </button>
+                </div>
+
+                <button id="addStaffHeaderBtn" onclick="openAddStaffModal()" class="bg-discord-green hover:bg-emerald-600 text-white font-bold px-4 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 shadow transition cursor-pointer">
+                    <i class="ph-bold ph-user-plus text-base"></i>
+                    <span>إضافة إداري</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="bg-discord-darkest/80 border-t border-white/5">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-3 overflow-x-auto">
+                <nav class="flex items-center gap-2 shrink-0">
+                    <button onclick="switchTab('roster')" id="nav-roster" class="tab-active flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-discord-muted hover:text-white hover:bg-discord-hover transition">
+                        <i class="ph-duotone ph-users-three text-lg"></i>
+                        <span>الطاقم والنقاط</span>
+                    </button>
+
+                    <button onclick="switchTab('loa')" id="nav-loa" class="flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-discord-muted hover:text-white hover:bg-discord-hover transition">
+                        <i class="ph-duotone ph-airplane-tilt text-lg text-discord-yellow"></i>
+                        <span>الإجازات</span>
+                        <span id="pendingLoaBadge" class="hidden bg-discord-yellow text-discord-darkest text-[10px] font-extrabold px-1.5 py-0.5 rounded-full">0</span>
+                    </button>
+
+                    <button onclick="switchTab('resignations')" id="nav-resignations" class="flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-discord-muted hover:text-white hover:bg-discord-hover transition">
+                        <i class="ph-duotone ph-door-open text-lg text-discord-red"></i>
+                        <span>الاستقالات</span>
+                        <span id="pendingResignBadge" class="hidden bg-discord-red text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full">0</span>
+                    </button>
+
+                    <button onclick="switchTab('terminations')" id="nav-terminations" class="flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-discord-muted hover:text-white hover:bg-discord-hover transition">
+                        <i class="ph-duotone ph-user-minus text-lg text-rose-400"></i>
+                        <span>روم الفصل</span>
+                        <span id="terminatedCountBadge" class="hidden bg-rose-500 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full">0</span>
+                    </button>
+
+                    <button onclick="switchTab('logs')" id="nav-logs" class="flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-discord-muted hover:text-white hover:bg-discord-hover transition">
+                        <i class="ph-duotone ph-scroll text-lg text-discord-green"></i>
+                        <span>السجل</span>
+                    </button>
+
+                    <button onclick="switchTab('rules')" id="nav-rules" class="flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-discord-muted hover:text-white hover:bg-discord-hover transition">
+                        <i class="ph-duotone ph-gavel text-lg text-purple-400"></i>
+                        <span>الرولات والقوانين</span>
+                    </button>
+                </nav>
+
+                <div class="hidden md:flex items-center gap-2 shrink-0">
+                    <button onclick="exportData()" class="flex items-center gap-1 bg-discord-darker hover:bg-discord-hover text-xs font-semibold py-1.5 px-3 rounded-lg border border-white/10 transition">
+                        <i class="ph ph-download-simple text-discord-green"></i>
+                        <span>تصدير</span>
+                    </button>
+                    <label class="flex items-center gap-1 bg-discord-darker hover:bg-discord-hover text-xs font-semibold py-1.5 px-3 rounded-lg border border-white/10 cursor-pointer transition">
+                        <i class="ph ph-upload-simple text-discord-blurple"></i>
+                        <span>استيراد</span>
+                        <input type="file" id="importFileInput" accept=".json" onchange="importData(event)" class="hidden">
+                    </label>
+                    <button onclick="openResetModal()" title="استعادة الافتراضي" class="text-xs text-discord-red/80 hover:text-discord-red hover:bg-discord-red/10 py-1.5 px-2.5 rounded-lg transition">
+                        <i class="ph ph-arrow-counter-clockwise"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+            <h2 id="pageTitle" class="text-xl font-extrabold text-white">إدارة طاقم العمل</h2>
+            <div class="flex md:hidden items-center gap-2">
+                <button onclick="exportData()" class="bg-discord-darker text-xs font-semibold py-1.5 px-2.5 rounded-lg border border-white/10">تصدير</button>
+                <label class="bg-discord-darker text-xs font-semibold py-1.5 px-2.5 rounded-lg border border-white/10 cursor-pointer">
+                    استيراد
+                    <input type="file" accept=".json" onchange="importData(event)" class="hidden">
+                </label>
+                <button onclick="openResetModal()" class="text-xs text-discord-red py-1.5 px-2 rounded-lg">إعادة</button>
+            </div>
+        </div>
+
+        <!-- بطاقات الإحصائيات السريعة -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-discord-darker p-4 rounded-2xl border border-white/10 flex items-center justify-between">
+                <div>
+                    <p class="text-xs text-discord-muted font-semibold">إجمالي الإداريين</p>
+                    <p id="statTotalStaff" class="text-2xl font-extrabold text-white mt-1">0</p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-discord-blurple/15 text-discord-blurple flex items-center justify-center text-2xl">
+                    <i class="ph-fill ph-users"></i>
+                </div>
+            </div>
+
+            <div class="bg-discord-darker p-4 rounded-2xl border border-white/10 flex items-center justify-between">
+                <div>
+                    <p class="text-xs text-discord-muted font-semibold">مستحقون للترقية (3 نقاط)</p>
+                    <p id="statReadyPromotion" class="text-2xl font-extrabold text-discord-green mt-1">0</p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-discord-green/15 text-discord-green flex items-center justify-center text-2xl">
+                    <i class="ph-fill ph-trend-up"></i>
+                </div>
+            </div>
+
+            <div class="bg-discord-darker p-4 rounded-2xl border border-white/10 flex items-center justify-between">
+                <div>
+                    <p class="text-xs text-discord-muted font-semibold">في إجازة حالياً (LOA)</p>
+                    <p id="statOnLeave" class="text-2xl font-extrabold text-discord-yellow mt-1">0</p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-discord-yellow/15 text-discord-yellow flex items-center justify-center text-2xl">
+                    <i class="ph-fill ph-airplane-tilt"></i>
+                </div>
+            </div>
+
+            <div class="bg-discord-darker p-4 rounded-2xl border border-white/10 flex items-center justify-between">
+                <div>
+                    <p class="text-xs text-discord-muted font-semibold">إجمالي الوارنات النشطة</p>
+                    <p id="statTotalWarnings" class="text-2xl font-extrabold text-discord-red mt-1">0</p>
+                </div>
+                <div class="w-11 h-11 rounded-xl bg-discord-red/15 text-discord-red flex items-center justify-center text-2xl">
+                    <i class="ph-fill ph-warning"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= تبويب 1: طاقم الإدارة والنقاط ================= -->
+        <section id="tab-roster" class="space-y-5">
+            <div class="bg-discord-darker p-4 rounded-2xl border border-white/10 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+                <div class="relative flex-1">
+                    <i class="ph ph-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-discord-muted text-lg"></i>
+                    <input type="text" id="searchInput" oninput="renderStaff()" placeholder="ابحث باسم الإداري أو يوزر الديسكورد أو الـ ID..." class="w-full bg-discord-darkest text-white placeholder-discord-muted rounded-xl pr-10 pl-4 py-2.5 text-sm border border-white/10 focus:outline-none focus:border-discord-blurple transition">
+                </div>
+
+                <div class="flex flex-wrap gap-2.5">
+                <select id="rankFilter" onchange="renderStaff()" class="bg-discord-darkest text-white text-sm rounded-xl px-3.5 py-2.5 border border-white/10 focus:outline-none focus:border-discord-blurple cursor-pointer">
+                    <option value="ALL">جميع الرتب</option>
+                </select>
+
+                <select id="sortFilter" onchange="renderStaff()" class="bg-discord-darkest text-white text-sm rounded-xl px-3.5 py-2.5 border border-white/10 focus:outline-none focus:border-discord-blurple cursor-pointer">
+                    <option value="rankDesc">الترتيب: الأعلى رتبة</option>
+                    <option value="pointsDesc">الترتيب: الأكثر نقاطاً</option>
+                    <option value="warningsDesc">الترتيب: الأكثر وارنات</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- جدول الطاقم الإداري المباشر -->
+        <div id="staffTableSection" class="bg-discord-darker border border-white/10 rounded-2xl overflow-hidden shadow-md">
+            <div class="px-5 py-3.5 bg-discord-darkest/80 border-b border-white/10 flex items-center justify-between gap-2">
+                <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+                    <i class="ph-fill ph-table text-discord-blurple text-base"></i>
+                    <span>جدول الطاقم الإداري</span>
+                </h3>
+                <span class="text-[11px] text-discord-muted">يعرض جميع الإداريين والنقاط والوارنات</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-right border-collapse">
+                    <thead>
+                        <tr class="bg-discord-darkest/60 text-discord-muted text-xs border-b border-white/10">
+                            <th class="py-3 px-4 font-bold">الإداري</th>
+                            <th class="py-3 px-4 font-bold">الرتبة</th>
+                            <th class="py-3 px-4 font-bold">النقاط</th>
+                            <th class="py-3 px-4 font-bold">الوارنات</th>
+                            <th class="py-3 px-4 font-bold">الحالة</th>
+                            <th class="py-3 px-4 font-bold">الإجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="staffTableBody" class="divide-y divide-white/5 text-xs"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="staffGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+    </section>
+
+        <!-- ================= تبويب 2: الإجازات والغياب (LOA) ================= -->
+        <section id="tab-loa" class="hidden space-y-6">
+            <div class="bg-discord-darker p-5 rounded-2xl border border-white/10 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h3 class="font-bold text-white text-base">نظام الإجازات والغياب (LOA)</h3>
+                    <p class="text-xs text-discord-muted mt-0.5">يمكن لأي إداري رفع طلب إجازة، وتقوم الإدارة ما فوق العليا بقبول الطلب أو رفضه</p>
+                </div>
+                <button onclick="openLoaModal()" class="bg-discord-blurple hover:bg-discord-blurpleHover text-white font-bold px-4 py-2.5 rounded-xl text-sm flex items-center gap-2 transition cursor-pointer">
+                    <i class="ph-bold ph-plus-circle text-lg"></i>
+                    <span>تقديم طلب إجازة</span>
+                </button>
+            </div>
+
+            <div class="space-y-3">
+                <h4 class="text-sm font-extrabold text-discord-blurple flex items-center gap-2">
+                    <i class="ph-fill ph-clock-countdown text-lg"></i>
+                    <span>طلبات إجازة بانتظار المراجعة</span>
+                </h4>
+                <div id="pendingLoaGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+
+            <div class="space-y-3">
+                <h4 class="text-sm font-extrabold text-discord-yellow flex items-center gap-2">
+                    <i class="ph-fill ph-airplane-tilt text-lg"></i>
+                    <span>الإداريون المجازون حالياً</span>
+                </h4>
+                <div id="loaGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+            </div>
+        </section>
+
+        <!-- ================= تبويب 3: طلبات الاستقالة ================= -->
+        <section id="tab-resignations" class="hidden space-y-6">
+            <div class="bg-discord-darker p-5 rounded-2xl border border-white/10 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h3 class="font-bold text-white text-base">نظام طلبات الاستقالة</h3>
+                    <p class="text-xs text-discord-muted mt-0.5">تقديم طلبات الاستقالة ومراجعتها من قِبل الإدارة ما فوق العليا مع حفظ أرشيف المستقيلين</p>
+                </div>
+                <button onclick="openResignModal()" class="bg-discord-red hover:bg-red-600 text-white font-bold px-4 py-2.5 rounded-xl text-sm flex items-center gap-2 transition cursor-pointer">
+                    <i class="ph-bold ph-door-open text-lg"></i>
+                    <span>تقديم طلب استقالة</span>
+                </button>
+            </div>
+
+            <div class="space-y-3">
+                <h4 class="text-sm font-extrabold text-discord-red flex items-center gap-2">
+                    <i class="ph-fill ph-hourglass-medium text-lg"></i>
+                    <span>طلبات استقالة بانتظار القرار</span>
+                </h4>
+                <div id="pendingResignGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </div>
+
+            <div class="space-y-3">
+                <h4 class="text-sm font-extrabold text-discord-muted flex items-center gap-2">
+                    <i class="ph-fill ph-archive text-lg"></i>
+                    <span>أرشيف المستقيلين السابقين</span>
+                </h4>
+                <div id="resignedArchiveGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+            </div>
+        </section>
+
+        <!-- ================= تبويب 3.5: روم الفصل وسحب الرتب ================= -->
+        <section id="tab-terminations" class="hidden space-y-6">
+            <div class="bg-discord-darker p-5 rounded-2xl border border-rose-500/25 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center font-extrabold text-lg">#</span>
+                    <div>
+                        <h3 class="font-bold text-white text-base">روم-الفصل وسحب-الرتب</h3>
+                        <p class="text-xs text-discord-muted mt-0.5">فصل الإداري وسحب رتبته نهائياً من السيرفر وحفظه في أرشيف المفصولين (متاح للإدارة ما فوق العليا)</p>
+                    </div>
+                </div>
+                <button id="openDismissBtn" onclick="openDismissModal()" class="bg-rose-600 hover:bg-rose-500 text-white font-bold px-4 py-2.5 rounded-xl text-sm flex items-center gap-2 transition cursor-pointer">
+                    <i class="ph-bold ph-user-minus text-lg"></i>
+                    <span>فصل وسحب رتبة إداري</span>
+                </button>
+            </div>
+
+            <div class="space-y-3">
+                <h4 class="text-sm font-extrabold text-rose-400 flex items-center gap-2">
+                    <i class="ph-fill ph-prohibit text-lg"></i>
+                    <span>سجل المفصولين ومسحوبي الرتب</span>
+                </h4>
+                <div id="dismissedArchiveGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+            </div>
+        </section>
+
+        <!-- ================= تبويب 4: سجل الترقيات والوارنات ================= -->
+        <section id="tab-logs" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-discord-darker p-4 rounded-2xl border border-white/10">
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="filterLogs('ALL')" data-filter="ALL" class="log-filter-btn bg-discord-blurple text-white px-4 py-1.5 rounded-lg text-sm font-medium transition">الكل</button>
+                    <button onclick="filterLogs('PROMOTION')" data-filter="PROMOTION" class="log-filter-btn bg-discord-darkest text-discord-muted hover:text-white px-4 py-1.5 rounded-lg text-sm font-medium transition">الترقيات والنقاط</button>
+                    <button onclick="filterLogs('WARNING')" data-filter="WARNING" class="log-filter-btn bg-discord-darkest text-discord-muted hover:text-white px-4 py-1.5 rounded-lg text-sm font-medium transition">الوارنات والخصومات</button>
+                    <button onclick="filterLogs('LOA')" data-filter="LOA" class="log-filter-btn bg-discord-darkest text-discord-muted hover:text-white px-4 py-1.5 rounded-lg text-sm font-medium transition">الإجازات</button>
+                    <button onclick="filterLogs('RESIGN')" data-filter="RESIGN" class="log-filter-btn bg-discord-darkest text-discord-muted hover:text-white px-4 py-1.5 rounded-lg text-sm font-medium transition">الاستقالات</button>
+                </div>
+                <button onclick="clearLogs()" class="text-xs text-discord-red hover:bg-discord-red/10 px-3 py-2 rounded-lg transition flex items-center gap-1.5">
+                    <i class="ph ph-trash"></i>
+                    <span>مسح السجل</span>
+                </button>
+            </div>
+
+            <div id="logsContainer" class="space-y-2.5"></div>
+        </section>
+
+        <!-- ================= تبويب 5: الرولات وقوانين الإدارة ================= -->
+        <section id="tab-rules" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-5 bg-discord-darker p-6 rounded-2xl border border-white/10 space-y-4 h-fit">
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
+                        <i class="ph-fill ph-medal text-discord-yellow"></i>
+                        <span>رولات السيرفر والترقيات</span>
+                    </h3>
+                    <button id="addRoleBtn" onclick="openAddRoleModal()" class="bg-discord-blurple hover:bg-discord-blurpleHover text-white text-xs font-bold px-3 py-1.5 rounded-lg flex items-center gap-1 transition">
+                        <i class="ph-bold ph-plus"></i>
+                        <span>إضافة رول</span>
+                    </button>
+                </div>
+                <p class="text-xs text-discord-muted leading-relaxed">
+                    نظام الترقية المعتمد في السيرفر هو <strong>3 نقاط</strong> لكل رتبة. تستطيع الإدارة ما فوق العليا إضافة أو تعديل أو حذف رولات السيرفر.
+                </p>
+                <div id="ranksGuideList" class="space-y-2.5"></div>
+            </div>
+
+            <div class="lg:col-span-7 bg-discord-darker rounded-2xl border border-white/10 overflow-hidden flex flex-col">
+                <div class="bg-discord-darkest px-5 py-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-8 h-8 rounded-lg bg-discord-blurple/20 text-discord-blurple flex items-center justify-center font-extrabold text-base">#</span>
+                        <div>
+                            <h3 class="text-base font-extrabold text-white">قوانين-الإدارة</h3>
+                            <p class="text-[11px] text-discord-muted">الروم الرسمي لبنود وضوابط العمل الإداري ونظام النقاط والوارنات</p>
+                        </div>
+                    </div>
+                    <button id="addRuleBtn" onclick="openAddRuleModal()" class="bg-discord-green hover:bg-emerald-600 text-white text-xs font-bold px-3.5 py-2 rounded-lg flex items-center gap-1.5 transition">
+                        <i class="ph-bold ph-plus"></i>
+                        <span>إضافة قانون في الروم</span>
+                    </button>
+                </div>
+                <div id="rulesGuideList" class="p-6 space-y-4 flex-1"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ================= النوافذ المنبثقة (Modals) ================= -->
+
+    <!-- نافذة تسجيل دخول الإداري / الأونر -->
+    <div id="loginModal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div class="bg-discord-darker border border-white/10 rounded-2xl w-full max-w-md p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                    <i class="ph-fill ph-shield-check text-discord-blurple"></i>
+                    تسجيل الدخول إلى النظام
+                </h3>
+                <button onclick="closeModal('loginModal')" class="text-discord-muted hover:text-white"><i class="ph ph-x text-xl"></i></button>
+            </div>
+
+            <form onsubmit="handleStaffLogin(event)" class="space-y-3.5 bg-discord-darkest p-4 rounded-xl border border-white/5">
+                <p class="text-xs font-extrabold text-white">1. دخول إداري من الطاقم</p>
+                <p class="text-[11px] text-discord-muted">أدخل يوزر الديسكورد أو الـ Discord ID الخاص بك لتسجيل الدخول ورفع الإجازات/الاستقالات.</p>
+                <div>
+                    <label class="block text-xs font-bold text-discord-muted mb-1">يوزر الديسكورد أو Discord User ID</label>
+                    <input type="text" id="loginStaffIdentifier" required placeholder="مثال: sultan.dev أو 123456789012345678" class="w-full bg-discord-darker text-white rounded-xl px-3.5 py-2.5 text-xs border border-white/10 focus:outline-none focus:border-discord-blurple" dir="ltr">
+                </div>
+                <button type="submit" class="w-full bg-discord-blurple hover:bg-discord-blurpleHover text-white font-bold py-2.5 rounded-xl text-xs transition">
+                    دخول كإداري
+                </button>
+            </form>
+
+            <form onsubmit="handleOwnerLogin(event)" class="mt-4 space-y-3 bg-discord-darkest p-4 rounded-xl border border-discord-yellow/25">
+                <div class="flex items-center justify-between">
+                    <p class="text-xs font-extrabold text-discord-yellow">2. دخول الإدارة العليا (الأونر)</p>
+                    <span class="text-[10px] text-discord-muted">يدعم حتى 7+ أونرات</span>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-discord-muted mb-1">يوزر الأونر أو Discord ID</label>
+                    <input type="text" id="loginOwnerIdentifier" required placeholder="مثال: owner1.dc أو 123456789012345678" class="w-full bg-discord-darker text-white rounded-xl px-3.5 py-2.5 text-xs border border-white/10 focus:outline-none focus:border-discord-yellow" dir="ltr">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-discord-muted mb-1">رمز دخول الإدارة (PIN)</label>
+                    <input type="password" id="loginOwnerPin" required placeholder="الرمز الافتراضي: 1234" class="w-full bg-discord-darker text-white rounded-xl px-3.5 py-2.5 text-xs border border-white/10 focus:outline-none focus:border-discord-yellow" dir="ltr">
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1">
+                    <div class="flex items-center gap-3">
+                        <button type="button" onclick="openManageOwnersModal()" class="text-[11px] text-discord-yellow hover:underline font-bold">إدارة الأونرات (<span id="ownersCountLabel">0</span>)</button>
+                        <button type="button" onclick="openChangePinModal()" class="text-[11px] text-discord-muted hover:text-white underline">تغيير الرمز</button>
+                    </div>
+                    <button type="submit" class="bg-discord-yellow hover:bg-amber-400 text-discord-darkest font-extrabold py-2 px-5 rounded-xl text-xs transition">
+                        دخول كأونر
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- نافذة إدارة قائمة الأونرات (حتى 7 أونرات وأكثر) -->
+    <div id="manageOwnersModal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div class="bg-discord-darker border border-discord-yellow/30 rounded-2xl w-full max-w-md p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="ph-fill ph-crown text-discord-yellow"></i>
+                    قائمة الأونرات المصرح لهم
+                </h3>
+                <button onclick="closeModal('manageOwnersModal')" class="text-discord-muted hover:text-white"><i class="ph ph-x text-xl"></i></button>
+            </div>
+
+            <form onsubmit="handleAddOwnerAccount(event)" class="space-y-2.5 bg-discord-darkest p-3.5 rounded-xl border border-white/5 mb-4">
+                <p class="text-xs font-bold text-white">إضافة حساب أونر جديد</p>
+                <input type="text" id="newOwnerNameInput" required placeholder="الاسم (مثال: الأونر الثاني)" class="w-full bg-discord-darker text-white rounded-lg px-3 py-2 text-xs border border-white/10 focus:outline-none focus:border-discord-yellow">
+                <input type="text" id="newOwnerHandleInput" required placeholder="يوزر الديسكورد أو Discord ID" class="w-full bg-discord-darker text-white rounded-lg px-3 py-2 text-xs border border-white/10 focus:outline-none focus:border-discord-yellow" dir="ltr">
+                <button type="submit" class="w-full bg-discord-yellow hover:bg-amber-400 text-discord-darkest font-extrabold py-2 rounded-lg text-xs transition">
+                    إضافة إلى قائمة الأونرات
+                </button>
+            </form>
+
+            <div id="ownersListContainer" class="space-y-2"></div>
+        </div>
+    </div>
+
+    <!-- نافذة تغيير رمز الأونر -->
+    <div id="changePinModal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div class="bg-discord-darker border border-white/10 rounded-2xl w-full max-w-sm p-6 shadow-2xl">
+            <h3 class="text-lg font-bold text-white mb-3">تغيير رمز دخول الإدارة</h3>
+            <form onsubmit="handleChangeOwnerPin(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-discord-muted mb-1">الرمز الجديد</label>
+                    <input type="password" id="newOwnerPinInput" required minlength="4" placeholder="4 أرقام أو أكثر" class="w-full bg-discord-darkest text-white rounded-xl px-3.5 py-2 text-xs border border-white/10 focus:outline-none focus:border-discord-blurple" dir="ltr">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('changePinModal')" class="px-4 py-2 text-xs text-discord-muted hover:text-white">إلغاء</button>
+                    <button type="submit" class="bg-discord-blurple text-white font-bold px-4 py-2 rounded-xl text-xs">حفظ الرمز</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- نافذة إضافة إداري جديد -->
+    <div id="addStaffModal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div class="bg-discord-darker border border-white/10 rounded-2xl w-full max-w-md p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-white">إضافة إداري جديد</h3>
+                <button onclick="closeModal('addStaffModal')" class="text-discord-muted hover:text-white"><i class="ph ph-x text-xl"></i></button>
+            </div>
+            
+            <form onsubmit="handleAddStaff(event)" class="space-y-4">
+                <div class="bg-discord-darkest p-3.5 rounded-xl border border-discord-blurple/30 space-y-2.5">
+                    <label class="block text-xs font-bold text-discord-blurple flex items-center justify-between">
+                        <span>Discord User ID (للربط التلقائي)</span>
+                        <span class="text-[10px] text-discord-muted font-normal">اختياري</span>
+                    </label>
+                    <div class="flex gap-2">
+                        <input type="text" id="newStaffDiscordId" placeholder="مثال: 123456789012345678" class="flex-1 bg-discord-darker text-white rounded-lg px-3 py-2 text-xs font-mono border border-white/10 focus:outline-none focus:border-discord-blurple" dir="ltr">
+                        <button type="button" id="fetchDiscordBtn" onclick="fetchDiscordProfile()" class="bg-discord-blurple hover:bg-discord-blurpleHover text-white font-bold px-3 py-2 rounded-lg text-xs flex items-center gap-1.5 shrink-0 transition">
+                            <i class="ph-bold ph-arrows-clockwise"></i>
+                            <span>جلب البيانات</span>
+                        </button>
+                    </div>
+                    <div id="discordFetchStatus" class="hidden text-[11px] rounded-lg px-2.5 py-1.5"></div>
+                    <div id="discordPreviewCard" class="hidden items-center gap-3 bg-discord-darker p-2.5 rounded-lg border border-white/10">
+                        <img id="discordPreviewAvatar" src="" alt="Avatar" class="w-10 h-10 rounded-full object-cover bg-discord-darkest border border-white/10" onerror="this.src='https://placehold.co/80x80/5865f2/ffffff?text=DC'">
+                        <div class="min-w-0 flex-1">
+                            <p id="discordPreviewDisplayName" class="text-xs font-bold text-white truncate"></p>
+                            <p id="discordPreviewUsername" class="text-[11px] text-discord-muted font-mono truncate" dir="ltr"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-discord-muted mb-1.5">اسم الإداري</label>
+                    <input type="text" id="newStaffName" required placeholder="مثال: أبو فهد" class="w-full bg-discord-darkest text-white rounded-xl px-4 py-2.5 text-sm border border-white/10 focus:outline-none focus:border-discord-blurple">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-discord-muted mb-1.5">يوزر الديسكورد (Username)</label>
+                    <input type="text" id="newStaffUsername" required placeholder="مثال: abufahad_99" class="w-full bg-discord-darkest text-white rounded-xl px-4 py-2.5 text-sm border border-white/10 focus:outline-none focus:border-discord-blurple" dir="ltr">
+                </div>
+                <input type="hidden" id="newStaffAvatar" value="">
+                <div>
+                    <label class="block text-xs font-bold text-discord-muted mb-1.5">الرتبة الابتدائية</label>
+                    <select id="newStaffRank" class="w-full bg-discord-darkest text-white rounded-xl px-4 py-2.5 text-sm border border-white/10 focus:outline-none focus:border-discord-blurple"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-discord-muted mb-1.5">نقاط البداية</label>
+                    <input type="number" id="newStaffPoints" value="0" min="0" class="w-full bg-discord-darkest text-white rounded-xl px-4 py-2.5 text-sm border border-white/10 focus:outline-none focus:border-discord-blurple">
+                </div>
+                <div class="flex justify-end gap-3 pt-4">
+                    <button type="button" onclick="closeModal('addStaffModal')" class="px-4 py-2 rounded-xl text-sm text-discord-muted hover:text-white">إلغاء</button>
+                    <button type="submit" class="bg-discord-blurple hover:bg-discord-blurpleHover text-white font-bold px-6 py-2 rounded-xl text-sm transition">إضافة للطاقم</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- نافذة إضافة / تعديل قانون إداري في روم القوانين -->
+    <div id="ruleModal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div class="bg-discord-darker border border-white/10 rounded-2xl w-full max-w-lg p-6 shadow-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="ruleModalTitle" class="text-xl font-bold text-white">إضافة قانون إلى روم الإدارة</h3>
+                <button onclick="closeModal('ruleModal')" class="text-discord-muted hover:text-white"><i class="ph ph-x text-xl"></i></button>
+            </div>
+            <form onsubmit="handleRuleSubmit(event)" class="space-y-4">
+                <input type="hidden" id="editRuleId" value="">
+                <div>
+                    <label class="block text-xs font-bold text-discord-muted mb-1.5">عنوان القانون / البند</label>
+                    <input type="text" id="ruleTitleInput" required placeholder="مثال: الالتزام بحضور الاجتماعات الأسبوعية" class="w-full bg-discord-darkest text-white rounded-xl px-4 py-2.5 text-sm border border-white/10 focus:outline-none focus:border-discord-blurple">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-discord-muted mb-1.5">شرح القانون وتفاصيله داخل الروم</label>
+                    <textarea id="ruleDescInput" rows="3" placeholder="اكتب شرحاً واضحاً للقانون ليقرأه الإداريون بسهولة..." class="w-full bg-discord-darkest text-white rounded-xl px-4 py-2.5 text-sm border border-white/10 focus:outline-none focus:border-discord-blurple"></textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-discord-muted mb-1.5">الجزاء / النقاط / الملاحظة</label>
+                        <input type="text" id="ruleBadgeInput" required placeholder="مثال: +1 نقطة أو وارن" class="w-full bg-discord-darkest text-white rounded-xl px-3 py-2 text-sm border border-white/10 focus:outline-none focus:border-discord-blurple">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-discord-muted mb-1.5">تصنيف البند</label>
+                        <select id="ruleTypeInput" class="w-full bg-discord-darkest text-white rounded-xl px-3 py-2 text-sm border border-white/10 focus:outline-none focus:border-discord-blurple">
+                            <option value="positive">مكافأة / نقاط إيجابية</option>
+                            <option value="negative">مخالفة / خصم / وارن</option>
+                            <option value="neutral">تنبيه / نظام عام</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeModal('ruleModal')" class="px-4 py-2 rounded-xl text-sm text-discord-muted hover:text-white">إلغاء</button>
+                    <button type="submit" class="bg-discord-blurple hover:bg-discord-blurpleHover text-white font-bold px-6 py-2 rounded-xl text-sm transition">نشر في الروم</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- نافذة تسجيل إجازة (LOA Modal) -->
+    <div id="loaModal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div class="bg-discord-darker border border-discord-blurple/30 rounded-2xl w-full max-w-md p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                    <i class="ph-fill ph-airplane-tilt text-discord-blurple"></i>
+                    نموذج طلب إجازة (LOA)
+                </h3>
+                <button onclick="closeModal('loaModal')" class="text-discord-muted hover:text-white"><i class="ph ph-x text-xl"></i></button>
+            </div>
+            <form onsubmit="handleLoaSubmit(event)" class="space-y-4">
+                <div class="bg-discord-darkest p-3 rounded-xl border border-discord-blurple/20 space-y-2">
+                    <label class="block text-xs font-bold text-discord-blurple">التعرف التلقائي عبر Discord User ID</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="loaDiscordIdInput" placeholder="أدخل الـ Discord ID الخاص بك..." class="flex-1 bg-discord-darker text-white rounded-lg px-3 py-2 text-xs font-mono border border-white/10 focus:outline-none focus:border-discord-blurple" dir="ltr">
+                        <button type="button" id="fetchLoaDiscordBtn" onclick="fetchDiscordForLoa()" class="bg-discord-blurple hover:bg-discord-blurpleHover text-white font-bold px-3 py-2 rounded-lg text-xs flex items-center gap-1 shrink-0 transition">
+                            <i class="ph-bold ph-magnifying-glass"></i>
+                            <span>تحقق</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-discord-muted mb-1.5">اختر الإداري من القائمة</label>
+                    <select id="loaStaffSelect" required class="w-full bg-discord-darkest text-white rounded-xl px-4 py-2.5 text-sm border border-white/10 focus:outline-none focus:border-discord-blurple"></select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-discord-muted mb-1.5">تاريخ بداية الإجازة</label>
+                        <input type="date" id="loaStartDate" required class="w-full bg-discord-darkest text-white rounded-xl px-3 py-2 text-xs border border-white/10 focus:outline-none focus:border-discord-blurple">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-discord-muted mb-1.5">تاريخ العودة المتوقع</label>
+                        <input type="date" id="loaEndDate" required class="w-full bg-discord-darkest text-white rounded-xl px-3 py-2 text-xs border border-white/10 focus:outline-none focus:border-discord-blurple">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-discord-muted mb-1.5">سبب طلب الإجازة</label>
+                    <textarea id="loaReason" rows="2" required placeholder="مثال: فترة اختبارات جامعية / ظروف سفر..." class="w-full bg-discord-darkest text-white rounded-xl px-4 py-2.5 text-sm border border-white/10 focus:outline-none focus:border-discord-blurple"></textarea>
+                </div>
+                <div class="bg-discord-blurple/10 border border-discord-blurple/20 p-2.5 rounded-xl text-[11px] text-discord-text">
+                    سيتم إرسال الطلب إلى <strong>قائمة المراجعة</strong> ولن تُفعّل الإجازة إلا بعد موافقة الإدارة ما فوق العليا.
+                </div>
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeModal('loaModal')" class="px-4 py-2 rounded-xl text-sm text-discord-muted hover:text-white">إلغاء</button>
+                    <button type="submit" class="bg-discord-blurple hover:bg-discord-blurpleHover text-white font-bold px-6 py-2 rounded-xl text-sm transition">إرسال الطلب</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- نافذة تقديم طلب استقالة (Resignation Modal) -->
+    <div id="resignModal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div class="bg-discord-darker border border-discord-red/30 rounded-2xl w-full max-w-md p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                    <i class="ph-fill ph-door-open text-discord-red"></i>
+                    نموذج طلب استقالة
+                </h3>
+                <button onclick="closeModal('resignModal')" class="text-discord-muted hover:text-white"><i class="ph ph-x text-xl"></i></button>
+            </div>
+            <form onsubmit="handleResignSubmit(event)" class="space-y-4">
+                <div class="bg-discord-darkest p-3 rounded-xl border border-discord-red/20 space-y-2">
+                    <label class="block text-xs font-bold text-discord-red">التعرف التلقائي عبر Discord User ID</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="resignDiscordIdInput" placeholder="أدخل الـ Discord ID الخاص بك..." class="flex-1 bg-discord-darker text-white rounded-lg px-3 py-2 text-xs font-mono border border-white/10 focus:outline-none focus:border-discord-red" dir="ltr">
+                        <button type="button" id="fetchResignDiscordBtn" onclick="fetchDiscordForResign()" class="bg-discord-red hover:bg-red-600 text-white font-bold px-3 py-2 rounded-lg text-xs flex items-center gap-1 shrink-0 transition">
+                            <i class="ph-bold ph-magnifying-glass"></i>
+                            <span>تحقق</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-discord-muted mb-1.5">اختر الإداري من القائمة</label>
+                    <select id="resignStaffSelect" required class="w-full bg-discord-darkest text-white rounded-xl px-4 py-2.5 text-sm border border-white/10 focus:outline-none focus:border-discord-red"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-discord-muted mb-1.5">تاريخ آخر يوم عمل</label>
+                    <input type="date" id="resignDate" required class="w-full bg-discord-darkest text-white rounded-xl px-3 py-2 text-xs border border-white/10 focus:outline-none focus:border-discord-red">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-discord-muted mb-1.5">سبب الاستقالة وملاحظاتك</label>
+                    <textarea id="resignReason" rows="3" required placeholder="اكتب سبب الاستقالة بكل وضوح..." class="w-full bg-discord-darkest text-white rounded-xl px-4 py-2.5 text-sm border border-white/10 focus:outline-none focus:border-discord-red"></textarea>
+                </div>
+                <div class="bg-discord-red/10 border border-discord-red/20 p-2.5 rounded-xl text-[11px] text-discord-text">
+                    تنبيه: عند موافقة الإدارة ما فوق العليا على طلب الاستقالة، سيتم إزالتك من الطاقم النشط ونقلك إلى أرشيف المستقيلين.
+                </div>
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeModal('resignModal')" class="px-4 py-2 rounded-xl text-sm text-discord-muted hover:text-white">إلغاء</button>
+                    <button type="submit" class="bg-discord-red hover:bg-red-600 text-white font-bold px-6 py-2 rounded-xl text-sm transition">رفع طلب الاستقالة</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- نافذة فصل إداري وسحب رتبته -->
+    <div id="dismissModal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div class="bg-discord-darker border border-rose-500/35 rounded-2xl w-full max-w-md p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                    <i class="ph-fill ph-user-minus text-rose-400"></i>
+                    فصل إداري وسحب رتبته
+                </h3>
+                <button onclick="closeModal('dismissModal')" class="text-discord-muted hover:text-white"><i class="ph ph-x text-xl"></i></button>
+            </div>
+            <form onsubmit="handleDismissSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-discord-muted mb-1.5">اختر الإداري المراد فصله وسحب رتبته</label>
+                    <select id="dismissStaffSelect" required class="w-full bg-discord-darkest text-white rounded-xl px-4 py-2.5 text-sm border border-white/10 focus:outline-none focus:border-rose-500"></select>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-discord-muted mb-1.5">إجراء الرتبة</label>
+                        <select id="dismissRoleAction" class="w-full bg-discord-darkest text-white rounded-xl px-3 py-2 text-xs border border-white/10 focus:outline-none focus:border-rose-500">
+                            <option value="REMOVED">سحب الرتبة بالكامل</option>
+                            <option value="DEMOTED_TO_MEMBER">سحب الرتبة وتحويله لعضو</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-discord-muted mb-1.5">تاريخ الفصل</label>
+                        <input type="date" id="dismissDate" required class="w-full bg-discord-darkest text-white rounded-xl px-3 py-2 text-xs border border-white/10 focus:outline-none focus:border-rose-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-discord-muted mb-1.5">سبب الفصل وسحب الرتبة</label>
+                    <textarea id="dismissReason" rows="3" required placeholder="مثال: مخالفة جسيمة / عدم الالتزام / إساءة استخدام الصلاحيات..." class="w-full bg-discord-darkest text-white rounded-xl px-4 py-2.5 text-sm border border-white/10 focus:outline-none focus:border-rose-500"></textarea>
+                </div>
+                <div class="bg-rose-500/10 border border-rose-500/25 p-2.5 rounded-xl text-[11px] text-discord-text">
+                    سيتم سحب رتبة الإداري وإزالته من الطاقم النشط وتسجيله في <strong>روم الفصل</strong> والسجل الإداري.
+                </div>
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeModal('dismissModal')" class="px-4 py-2 rounded-xl text-sm text-discord-muted hover:text-white">إلغاء</button>
+                    <button type="submit" class="bg-rose-600 hover:bg-rose-500 text-white font-bold px-6 py-2 rounded-xl text-sm transition">تأكيد الفصل وسحب الرتبة</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- نافذة تعديل النقاط -->
+    <div id="pointsModal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div class="bg-discord-darker border border-white/10 rounded-2xl w-full max-w-md p-6 shadow-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-white">تعديل نقاط: <span id="pointsStaffName" class="text-discord-blurple"></span></h3>
+                <button onclick="closeModal('pointsModal')" class="text-discord-muted hover:text-white"><i class="ph ph-x text-xl"></i></button>
+            </div>
+            <form onsubmit="handlePointsSubmit(event)" class="space-y-4">
+                <input type="hidden" id="pointsStaffId">
+                <div>
+                    <label class="block text-xs font-bold text-discord-muted mb-2">اختر مقدار النقاط (أو اكتب رقماً مخصصاً)</label>
+                    <div class="grid grid-cols-4 gap-2 mb-3">
+                        <button type="button" onclick="setPointsAmount(1)" class="bg-discord-green/20 hover:bg-discord-green/30 text-discord-green font-bold py-2 rounded-lg text-sm transition">+1</button>
+                        <button type="button" onclick="setPointsAmount(2)" class="bg-discord-green/20 hover:bg-discord-green/30 text-discord-green font-bold py-2 rounded-lg text-sm transition">+2</button>
+                        <button type="button" onclick="setPointsAmount(3)" class="bg-discord-green/20 hover:bg-discord-green/30 text-discord-green font-bold py-2 rounded-lg text-sm transition">+3</button>
+                        <button type="button" onclick="setPointsAmount(-1)" class="bg-discord-red/20 hover:bg-discord-red/30 text-discord-red font-bold py-2 rounded-lg text-sm transition">-1</button>
+                    </div>
+                    <input type="number" id="pointsAmount" required placeholder="مثال: 1 أو -1" class="w-full bg-discord-darkest text-white rounded-xl px-4 py-2.5 text-sm border border-white/10 focus:outline-none focus:border-discord-blurple">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-discord-muted mb-1.5">السبب (يظهر في السجل)</label>
+                    <input type="text" id="pointsReason" required placeholder="مثال: إنجاز مهمة معتمدة" class="w-full bg-discord-darkest text-white rounded-xl px-4 py-2.5 text-sm border border-white/10 focus:outline-none focus:border-discord-blurple">
+                </div>
+                <div class="flex justify-end gap-3 pt-4">
+                    <button type="button" onclick="closeModal('pointsModal')" class="px-4 py-2 rounded-xl text-sm text-discord-muted hover:text-white">إلغاء</button>
+                    <button type="submit" class="bg-discord-blurple hover:bg-discord-blurpleHover text-white font-bold px-6 py-2 rounded-xl text-sm transition">تأكيد العملية</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- نافذة إعطاء وارن -->
+    <div id="warnModal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div class="bg-discord-darker border border-discord-red/30 rounded-2xl w-full max-w-md p-6 shadow-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-discord-red flex items-center gap-2">
+                    <i class="ph-fill ph-warning-octagon"></i>
+                    تسجيل وارن على: <span id="warnStaffName" class="text-white"></span>
+                </h3>
+                <button onclick="closeModal('warnModal')" class="text-discord-muted hover:text-white"><i class="ph ph-x text-xl"></i></button>
+            </div>
+            <form onsubmit="handleWarnSubmit(event)" class="space-y-4">
+                <input type="hidden" id="warnStaffId">
+                <div class="bg-discord-red/10 border border-discord-red/20 p-3 rounded-xl text-xs text-discord-text">
+                    سيتم إضافة <strong>+1 وارن</strong> إلى سجل الإداري وخصم <strong>1 نقطة</strong> تلقائياً. الحد الأقصى للوارنات هو 3.
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-discord-muted mb-1.5">سبب المخالفة / الوارن</label>
+                    <textarea id="warnReason" rows="3" required placeholder="اكتب تفاصيل المخالفة بوضوح..." class="w-full bg-discord-darkest text-white rounded-xl px-4 py-2.5 text-sm border border-white/10 focus:outline-none focus:border-discord-red"></textarea>
+                </div>
+                <div class="flex justify-end gap-3 pt-4">
+                    <button type="button" onclick="closeModal('warnModal')" class="px-4 py-2 rounded-xl text-sm text-discord-muted hover:text-white">إلغاء</button>
+                    <button type="submit" class="bg-discord-red hover:bg-red-600 text-white font-bold px-6 py-2 rounded-xl text-sm transition">اعتماد الوارن</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- نافذة تعديل اسم السيرفر -->
+    <div id="editServerModal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div class="bg-discord-darker border border-white/10 rounded-2xl w-full max-w-sm p-6 shadow-2xl">
+            <h3 class="text-lg font-bold text-white mb-4">تغيير اسم السيرفر</h3>
+            <input type="text" id="serverNameInput" class="w-full bg-discord-darkest text-white rounded-xl px-4 py-2.5 text-sm border border-white/10 focus:outline-none focus:border-discord-blurple mb-4">
+            <div class="flex justify-end gap-2">
+                <button onclick="closeModal('editServerModal')" class="px-4 py-2 text-sm text-discord-muted hover:text-white">إلغاء</button>
+                <button onclick="saveServerName()" class="bg-discord-blurple text-white font-bold px-5 py-2 rounded-xl text-sm">حفظ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة تأكيد مخصصة -->
+    <div id="confirmModal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div class="bg-discord-darker border border-white/10 rounded-2xl w-full max-w-sm p-6 shadow-2xl text-center">
+            <div class="w-12 h-12 rounded-full bg-discord-yellow/20 text-discord-yellow flex items-center justify-center text-2xl mx-auto mb-3">
+                <i class="ph-fill ph-question"></i>
+            </div>
+            <h3 id="confirmTitle" class="text-lg font-bold text-white mb-2">تأكيد الإجراء</h3>
+            <p id="confirmMessage" class="text-sm text-discord-muted mb-6">هل أنت متأكد من تنفيذ هذا الإجراء؟</p>
+            <div class="flex justify-center gap-3">
+                <button onclick="closeModal('confirmModal')" class="px-5 py-2 rounded-xl text-sm bg-discord-darkest text-white hover:bg-discord-hover">تراجع</button>
+                <button id="confirmActionBtn" class="px-5 py-2 rounded-xl text-sm bg-discord-blurple text-white font-bold hover:bg-discord-blurpleHover">نعم، متأكد</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة إضافة / تعديل رول -->
+    <div id="roleModal" class="fixed inset-0 bg-black/75 hidden items-center justify-center z-50 p-4 backdrop-blur-sm">
+        <div class="bg-discord-darker border border-white/10 rounded-2xl w-full max-w-md p-6 shadow-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="roleModalTitle" class="text-xl font-bold text-white">إضافة رول جديد</h3>
+                <button onclick="closeModal('roleModal')" class="text-discord-muted hover:text-white"><i class="ph ph-x text-xl"></i></button>
+            </div>
+            <form onsubmit="handleRoleSubmit(event)" class="space-y-4">
+                <input type="hidden" id="editRoleIndex" value="">
+                <div>
+                    <label class="block text-xs font-bold text-discord-muted mb-1.5">اسم الرول بالإنجليزية (أو كما يظهر في ديسكورد)</label>
+                    <input type="text" id="roleNameInput" required placeholder="مثال: Co-Leader / Helper" class="w-full bg-discord-darkest text-white rounded-xl px-4 py-2.5 text-sm border border-white/10 focus:outline-none focus:border-discord-blurple">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-discord-muted mb-1.5">المسمى بالعربية</label>
+                    <input type="text" id="roleArNameInput" required placeholder="مثال: مساعد قائد / مساعد" class="w-full bg-discord-darkest text-white rounded-xl px-4 py-2.5 text-sm border border-white/10 focus:outline-none focus:border-discord-blurple">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-discord-muted mb-1.5">نقاط الترقية للرول التالي</label>
+                        <input type="number" id="roleNextPointsInput" min="0" placeholder="الافتراضي: 3" class="w-full bg-discord-darkest text-white rounded-xl px-3 py-2 text-sm border border-white/10 focus:outline-none focus:border-discord-blurple">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-discord-muted mb-1.5">لون الرول</label>
+                        <select id="roleColorInput" class="w-full bg-discord-darkest text-white rounded-xl px-3 py-2 text-sm border border-white/10 focus:outline-none focus:border-discord-blurple">
+                            <option value="slate">رمادي (Slate)</option>
+                            <option value="blue">أزرق (Blue)</option>
+                            <option value="purple">بنفسجي (Purple)</option>
+                            <option value="amber">ذهبي / عنبري (Amber)</option>
+                            <option value="rose">أحمر وردي (Rose)</option>
+                            <option value="green">أخضر (Green)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeModal('roleModal')" class="px-4 py-2 rounded-xl text-sm text-discord-muted hover:text-white">إلغاء</button>
+                    <button type="submit" class="bg-discord-blurple hover:bg-discord-blurpleHover text-white font-bold px-6 py-2 rounded-xl text-sm transition">حفظ الرول</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- إشعار Toast عائم -->
+    <div id="toast" class="fixed bottom-5 left-5 bg-discord-darker border border-discord-blurple text-white px-5 py-3 rounded-xl shadow-2xl flex items-center gap-3 transform translate-y-24 opacity-0 transition-all duration-300 z-50">
+        <i id="toastIcon" class="ph-fill ph-check-circle text-discord-green text-xl"></i>
+        <span id="toastMsg" class="text-sm font-medium">تمت العملية بنجاح</span>
+    </div>
+
+    <script>
+        const ROLE_COLORS = {
+            slate: 'bg-slate-500/20 text-slate-300 border-slate-500/30',
+            blue: 'bg-blue-500/20 text-blue-400 border-blue-500/30',
+            purple: 'bg-purple-500/20 text-purple-400 border-purple-500/30',
+            amber: 'bg-amber-500/20 text-amber-400 border-amber-500/30',
+            rose: 'bg-rose-500/20 text-rose-400 border-rose-500/30',
+            green: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+        };
+
+        const DEFAULT_RANKS = [
+            { id: 0, name: 'Trial Mod', arName: 'تحت التجربة', colorKey: 'slate', color: ROLE_COLORS.slate, nextPoints: 3 },
+            { id: 1, name: 'Moderator', arName: 'مشرف', colorKey: 'blue', color: ROLE_COLORS.blue, nextPoints: 3 },
+            { id: 2, name: 'Senior Mod', arName: 'مشرف أول', colorKey: 'purple', color: ROLE_COLORS.purple, nextPoints: 3 },
+            { id: 3, name: 'Admin', arName: 'إداري', colorKey: 'amber', color: ROLE_COLORS.amber, nextPoints: 3 },
+            { id: 4, name: 'Head Admin', arName: 'كبير الإداريين', colorKey: 'rose', color: ROLE_COLORS.rose, nextPoints: null }
+        ];
+
+        const DEFAULT_RULES = [
+            { id: 'rule-1', title: 'إنجاز مهمة أو تذكرة معتمدة', desc: 'يُمنح الإداري نقطة واحدة عند إتمام مهمة أو تذكرة وفق النظام، وبوصوله إلى 3 نقاط يستحق الترقية.', badge: '+1 نقطة', type: 'positive' },
+            { id: 'rule-2', title: 'تنظيم فعالية أو نشاط مميز', desc: 'التنسيق المسبق مع الإدارة العليا قبل إقامة أي فعالية أو مسابقة داخل السيرفر.', badge: '+2 نقاط', type: 'positive' },
+            { id: 'rule-3', title: 'مخالفة الصلاحيات أو التهاون في المهام', desc: 'يُمنع استخدام صلاحيات الإشراف لأغراض شخصية أو التساهل مع المخالفات الواضحة.', badge: '-1 نقطة', type: 'negative' },
+            { id: 'rule-4', title: 'تراكم 3 وارنات إدارية نشطة', desc: 'في حال وصول الإداري إلى 3 وارنات يتم تطبيق إجراء التنزيل أو الإعفاء حسب قرار الإدارة.', badge: 'تنزيل / فصل', type: 'negative' },
+            { id: 'rule-5', title: 'الالتزام بقسم الإجازات والاستقالات', desc: 'يرجى رفع طلب إجازة مسبق عند الغياب الطويل أو تقديم طلب استقالة رسمي عند الرغبة بالمغادرة.', badge: 'نظام إداري', type: 'neutral' }
+        ];
+
+        const DEFAULT_DATA = {
+            serverName: 'كيميونتي الأساطير',
+            ownerPin: '1234',
+            owners: [
+                { id: 'own-1', name: 'الأونر الرئيسي', handle: 'owner1' },
+                { id: 'own-2', name: 'الأونر الثاني', handle: 'owner2' },
+                { id: 'own-3', name: 'الأونر الثالث', handle: 'owner3' },
+                { id: 'own-4', name: 'الأونر الرابع', handle: 'owner4' },
+                { id: 'own-5', name: 'الأونر الخامس', handle: 'owner5' },
+                { id: 'own-6', name: 'الأونر السادس', handle: 'owner6' },
+                { id: 'own-7', name: 'الأونر السابع', handle: 'owner7' }
+            ],
+            ranks: DEFAULT_RANKS.map(r => ({ ...r })),
+            rules: DEFAULT_RULES.map(r => ({ ...r })),
+            staff: [
+                { id: 'st-1', name: 'سلطان', username: 'sultan.dev', discordId: '', avatar: '', rank: 2, points: 3, warnings: 0, loa: null },
+                { id: 'st-2', name: 'نورة', username: 'noora_k', discordId: '', avatar: '', rank: 1, points: 2, warnings: 0, loa: null },
+                { id: 'st-3', name: 'فيصل', username: 'faisal_77', discordId: '', avatar: '', rank: 0, points: 1, warnings: 1, loa: null },
+                { id: 'st-4', name: 'ريان', username: 'rayan.mod', discordId: '', avatar: '', rank: 1, points: 0, warnings: 0, loa: { start: '2026-12-05', end: '2026-12-10', reason: 'ظروف سفر' } }
+            ],
+            pendingLoas: [],
+            pendingResignations: [],
+            resignedArchive: [],
+            dismissedArchive: [],
+            logs: [
+                { id: 'lg-1', type: 'PROMOTION', title: 'ترقية إداري', desc: 'تمت ترقية سلطان إلى رتبة Senior Mod (مشرف أول) بعد إكمال 3 نقاط', time: 'اليوم - 09:30 م' },
+                { id: 'lg-2', type: 'WARNING', title: 'تسجيل وارن إداري', desc: 'تم تسجيل وارن على فيصل بسبب التأخر في استلام التذاكر (-1 نقطة)', time: 'أمس - 04:15 م' }
+            ]
+        };
+
+        const STORAGE_KEY = 'discord_staff_portal_v2';
+        const SESSION_KEY = 'discord_staff_session_v1';
+        let RANKS = DEFAULT_RANKS.map(r => ({ ...r }));
+        let appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+        let currentSession = { mode: 'guest', staffId: null, ownerName: null };
+        let currentLogFilter = 'ALL';
+        let pendingConfirmCallback = null;
+
+        function isOwner() {
+            return currentSession && currentSession.mode === 'owner';
+        }
+
+        function getLoggedInStaff() {
+            if (!currentSession || currentSession.mode !== 'staff') return null;
+            return (appData.staff || []).find(s => s.id === currentSession.staffId) || null;
+        }
+
+        function isUpperManagementStaff() {
+            const staffMember = getLoggedInStaff();
+            if (!staffMember) return false;
+            const totalRanks = Array.isArray(RANKS) ? RANKS.length : 0;
+            if (totalRanks <= 1) return true;
+            const upperThreshold = Math.max(0, totalRanks - 2);
+            return Number(staffMember.rank) >= upperThreshold;
+        }
+
+        function hasUpperManagementAccess() {
+            return isOwner() || isUpperManagementStaff();
+        }
+
+        function canManageStaff() {
+            return hasUpperManagementAccess();
+        }
+
+        function canManageApprovals() {
+            return hasUpperManagementAccess();
+        }
+
+        function canManageRolesAndRules() {
+            return hasUpperManagementAccess();
+        }
+
+        function requireOwnerAccess(actionLabel = 'هذا الإجراء') {
+            if (hasUpperManagementAccess()) return true;
+            showToast(`${actionLabel} متاح للإدارة ما فوق العليا فقط، ولا يشمل الإدارة الصغرى والوسطى`, true);
+            return false;
+        }
+
+        function saveSession() {
+            try {
+                localStorage.setItem(SESSION_KEY, JSON.stringify(currentSession));
+            } catch (e) {
+                console.error('Error saving session:', e);
+            }
+        }
+
+        function loadSession() {
+            try {
+                const saved = localStorage.getItem(SESSION_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && (parsed.mode === 'owner' || parsed.mode === 'staff' || parsed.mode === 'guest')) {
+                        currentSession = parsed;
+                    }
+                }
+            } catch (e) {
+                console.error('Error loading session:', e);
+            }
+        }
+
+        function renderSessionBox() {
+            const avatarEl = document.getElementById('sessionAvatar');
+            const nameEl = document.getElementById('sessionName');
+            const badgeEl = document.getElementById('sessionRoleBadge');
+            const logoutBtn = document.getElementById('logoutBtn');
+            const headerLoginBtnText = document.getElementById('headerLoginBtnText');
+            const addStaffBtn = document.getElementById('addStaffHeaderBtn');
+            const addRoleBtn = document.getElementById('addRoleBtn');
+            const addRuleBtn = document.getElementById('addRuleBtn');
+            const openDismissBtn = document.getElementById('openDismissBtn');
+
+            const staffMember = getLoggedInStaff();
+            if (isOwner()) {
+                if (avatarEl) avatarEl.src = 'https://placehold.co/64x64/f0b232/1e1f22?text=👑';
+                if (nameEl) nameEl.textContent = currentSession.ownerName || 'الإدارة العليا (الأونر)';
+                if (badgeEl) badgeEl.textContent = 'صلاحية كاملة • أونر';
+                if (logoutBtn) logoutBtn.classList.remove('hidden');
+                if (headerLoginBtnText) headerLoginBtnText.textContent = 'حساب الأونر';
+            } else if (staffMember) {
+                const isUpper = isUpperManagementStaff();
+                const fallbackAvatar = `https://placehold.co/64x64/5865f2/ffffff?text=${encodeURIComponent((staffMember.name || 'S').slice(0, 2))}`;
+                if (avatarEl) avatarEl.src = staffMember.avatar || fallbackAvatar;
+                if (nameEl) nameEl.textContent = staffMember.name;
+                if (badgeEl) {
+                    badgeEl.textContent = isUpper
+                        ? `ما فوق العليا • ${RANKS[staffMember.rank]?.name || ''}`
+                        : `إداري • ${RANKS[staffMember.rank]?.name || ''}`;
+                }
+                if (logoutBtn) logoutBtn.classList.remove('hidden');
+                if (headerLoginBtnText) headerLoginBtnText.textContent = 'تبديل';
+            } else {
+                if (avatarEl) avatarEl.src = 'https://placehold.co/64x64/5865f2/ffffff?text=DC';
+                if (nameEl) nameEl.textContent = 'غير مسجل دخول';
+                if (badgeEl) badgeEl.textContent = 'وضع التصفح';
+                if (logoutBtn) logoutBtn.classList.add('hidden');
+                if (headerLoginBtnText) headerLoginBtnText.textContent = 'دخول';
+            }
+
+            if (addStaffBtn) addStaffBtn.classList.toggle('hidden', !canManageStaff());
+            if (addRoleBtn) addRoleBtn.classList.toggle('hidden', !canManageRolesAndRules());
+            if (addRuleBtn) addRuleBtn.classList.toggle('hidden', !canManageRolesAndRules());
+            if (openDismissBtn) openDismissBtn.classList.toggle('hidden', !canManageStaff());
+        }
+
+        function openLoginModal() {
+            const staffInput = document.getElementById('loginStaffIdentifier');
+            const ownerInput = document.getElementById('loginOwnerIdentifier');
+            const pinInput = document.getElementById('loginOwnerPin');
+            const loggedStaff = getLoggedInStaff();
+            if (staffInput) {
+                staffInput.value = loggedStaff ? (loggedStaff.discordId || loggedStaff.username || '') : '';
+            }
+            if (ownerInput) {
+                ownerInput.value = isOwner() ? (currentSession.ownerHandle || '') : '';
+            }
+            if (pinInput) pinInput.value = '';
+            const countEl = document.getElementById('ownersCountLabel');
+            if (countEl) countEl.textContent = String((appData.owners || []).length);
+            openModal('loginModal');
+        }
+
+        function handleStaffLogin(e) {
+            e.preventDefault();
+            const raw = (document.getElementById('loginStaffIdentifier')?.value || '').trim().toLowerCase();
+            if (!raw) return;
+            const cleanUsername = raw.replace(/^@/, '');
+            const matched = (appData.staff || []).find(s =>
+                (s.discordId && String(s.discordId).trim() === raw) ||
+                (s.username && String(s.username).trim().toLowerCase() === cleanUsername) ||
+                (s.name && String(s.name).trim().toLowerCase() === raw)
+            );
+            if (!matched) {
+                showToast('لم يتم العثور على إداري بهذا اليوزر أو Discord ID في الطاقم', true);
+                return;
+            }
+            currentSession = { mode: 'staff', staffId: matched.id };
+            saveSession();
+            closeModal('loginModal');
+            renderAll();
+            showToast(`تم تسجيل الدخول بحساب ${matched.name}`);
+        }
+
+        function handleOwnerLogin(e) {
+            e.preventDefault();
+            const rawInput = (document.getElementById('loginOwnerIdentifier')?.value || '').trim().toLowerCase();
+            const cleanInput = rawInput.replace(/^@/, '').replace(/\s+/g, '');
+            const pin = (document.getElementById('loginOwnerPin')?.value || '').trim();
+            const expectedPin = String(appData.ownerPin || '1234').trim();
+
+            if (!Array.isArray(appData.owners) || appData.owners.length === 0) {
+                appData.owners = DEFAULT_DATA.owners.map(o => ({ ...o }));
+                saveData();
+            }
+
+            if (pin !== expectedPin) {
+                showToast(`رمز الإدارة غير صحيح (الرمز الافتراضي: ${expectedPin})`, true);
+                return;
+            }
+
+            const ownersList = Array.isArray(appData.owners) ? appData.owners : [];
+            const matchedOwner = ownersList.find(o => {
+                const h = String(o.handle || '').trim().toLowerCase().replace(/^@/, '').replace(/\s+/g, '');
+                const n = String(o.name || '').trim().toLowerCase().replace(/\s+/g, '');
+                const id = String(o.id || '').trim().toLowerCase();
+                return (h && h === cleanInput) || (n && n === cleanInput) || (id && id === cleanInput);
+            });
+
+            if (!matchedOwner) {
+                showToast('الحساب غير موجود في قائمة الأونرات (جرّب owner1 أو افتح إدارة الأونرات)', true);
+                return;
+            }
+
+            currentSession = {
+                mode: 'owner',
+                staffId: null,
+                ownerName: matchedOwner.name || matchedOwner.handle,
+                ownerHandle: matchedOwner.handle
+            };
+            saveSession();
+            closeModal('loginModal');
+            renderAll();
+            showToast(`تم تسجيل الدخول كأونر: ${currentSession.ownerName}`);
+        }
+
+        function openManageOwnersModal() {
+            if (!Array.isArray(appData.owners)) appData.owners = [];
+            renderOwnersList();
+            openModal('manageOwnersModal');
+        }
+
+        function renderOwnersList() {
+            const container = document.getElementById('ownersListContainer');
+            const countEl = document.getElementById('ownersCountLabel');
+            const owners = Array.isArray(appData.owners) ? appData.owners : [];
+            if (countEl) countEl.textContent = String(owners.length);
+            if (!container) return;
+
+            if (!owners.length) {
+                container.innerHTML = `<p class="text-xs text-discord-muted text-center py-3">لا توجد حسابات أونر مسجلة</p>`;
+                return;
+            }
+
+            container.innerHTML = owners.map((own, idx) => `
+                <div class="bg-discord-darkest border border-white/10 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-xs font-bold text-white truncate">${own.name}</p>
+                        <p class="text-[11px] font-mono text-discord-yellow truncate" dir="ltr">${own.handle}</p>
+                    </div>
+                    ${owners.length > 1 ? `
+                        <button type="button" onclick="removeOwnerAccount(${idx})" class="text-xs text-discord-red hover:bg-discord-red/15 px-2 py-1 rounded-lg transition">حذف</button>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+
+        function handleAddOwnerAccount(e) {
+            e.preventDefault();
+            const name = (document.getElementById('newOwnerNameInput')?.value || '').trim();
+            const handle = (document.getElementById('newOwnerHandleInput')?.value || '').trim().replace(/^@/, '');
+            if (!name || !handle) return;
+
+            if (!Array.isArray(appData.owners)) appData.owners = [];
+            const exists = appData.owners.some(o => String(o.handle).toLowerCase() === handle.toLowerCase());
+            if (exists) {
+                showToast('هذا الحساب مضاف مسبقاً في قائمة الأونرات', true);
+                return;
+            }
+
+            appData.owners.push({
+                id: 'own-' + Date.now(),
+                name,
+                handle
+            });
+            saveData();
+            document.getElementById('newOwnerNameInput').value = '';
+            document.getElementById('newOwnerHandleInput').value = '';
+            renderOwnersList();
+            showToast(`تمت إضافة ${name} إلى قائمة الأونرات`);
+        }
+
+        function removeOwnerAccount(idx) {
+            if (!Array.isArray(appData.owners) || appData.owners.length <= 1) {
+                showToast('يجب الإبقاء على أونر واحد على الأقل', true);
+                return;
+            }
+            const removed = appData.owners[idx];
+            appData.owners.splice(idx, 1);
+            saveData();
+            renderOwnersList();
+            showToast(`تم حذف ${removed?.name || 'الحساب'}`);
+        }
+
+        function openChangePinModal() {
+            const input = document.getElementById('newOwnerPinInput');
+            if (input) input.value = '';
+            openModal('changePinModal');
+        }
+
+        function handleChangeOwnerPin(e) {
+            e.preventDefault();
+            const newPin = (document.getElementById('newOwnerPinInput')?.value || '').trim();
+            if (newPin.length < 4) {
+                showToast('الرمز يجب أن يكون 4 خانات على الأقل', true);
+                return;
+            }
+            appData.ownerPin = newPin;
+            saveData();
+            closeModal('changePinModal');
+            showToast('تم تحديث رمز دخول الإدارة بنجاح');
+        }
+
+        function logoutSession() {
+            currentSession = { mode: 'guest', staffId: null };
+            saveSession();
+            renderAll();
+            showToast('تم تسجيل الخروج');
+        }
+
+        function syncRanksFromData() {
+            if (Array.isArray(appData.ranks) && appData.ranks.length > 0) {
+                RANKS = appData.ranks.map((r, idx) => ({
+                    id: idx,
+                    name: r.name || `Rank ${idx + 1}`,
+                    arName: r.arName || r.name || `رتبة ${idx + 1}`,
+                    colorKey: r.colorKey || 'blue',
+                    color: ROLE_COLORS[r.colorKey] || r.color || ROLE_COLORS.blue,
+                    nextPoints: idx === appData.ranks.length - 1
+                        ? null
+                        : (typeof r.nextPoints === 'number' && r.nextPoints > 0 ? r.nextPoints : 3)
+                }));
+            } else {
+                RANKS = DEFAULT_RANKS.map(r => ({ ...r }));
+                appData.ranks = RANKS.map(r => ({ ...r }));
+            }
+
+            if (Array.isArray(appData.staff)) {
+                const maxRankIdx = Math.max(0, RANKS.length - 1);
+                appData.staff.forEach(s => {
+                    if (typeof s.rank !== 'number' || s.rank < 0) s.rank = 0;
+                    if (s.rank > maxRankIdx) s.rank = maxRankIdx;
+                });
+            }
+        }
+
+        function loadData() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    appData = {
+                        ...JSON.parse(JSON.stringify(DEFAULT_DATA)),
+                        ...parsed,
+                        owners: Array.isArray(parsed.owners) && parsed.owners.length > 0
+                            ? parsed.owners
+                            : DEFAULT_DATA.owners.map(o => ({ ...o })),
+                        ranks: Array.isArray(parsed.ranks) && parsed.ranks.length > 0
+                            ? parsed.ranks
+                            : DEFAULT_RANKS.map(r => ({ ...r })),
+                        rules: Array.isArray(parsed.rules) && parsed.rules.length > 0
+                            ? parsed.rules
+                            : DEFAULT_RULES.map(r => ({ ...r })),
+                        staff: Array.isArray(parsed.staff) ? parsed.staff : [],
+                        pendingLoas: Array.isArray(parsed.pendingLoas) ? parsed.pendingLoas : [],
+                        pendingResignations: Array.isArray(parsed.pendingResignations) ? parsed.pendingResignations : [],
+                        resignedArchive: Array.isArray(parsed.resignedArchive) ? parsed.resignedArchive : [],
+                        dismissedArchive: Array.isArray(parsed.dismissedArchive) ? parsed.dismissedArchive : [],
+                        logs: Array.isArray(parsed.logs) ? parsed.logs : []
+                    };
+                } else {
+                    appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+                    saveData();
+                }
+            } catch (e) {
+                console.error('Error loading data:', e);
+                appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            }
+            syncRanksFromData();
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+            } catch (e) {
+                console.error('Error saving data:', e);
+                showToast('تعذر حفظ البيانات محلياً', true);
+            }
+        }
+
+        function getCurrentTimeString() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' });
+            return `اليوم - ${timeStr}`;
+        }
+
+        function addLog(type, title, desc) {
+            appData.logs.unshift({
+                id: 'lg-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                type,
+                title,
+                desc,
+                time: getCurrentTimeString()
+            });
+            saveData();
+        }
+
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toastMsg');
+            const iconEl = document.getElementById('toastIcon');
+            if (!toast || !msgEl || !iconEl) return;
+
+            msgEl.textContent = message;
+            iconEl.className = isError
+                ? 'ph-fill ph-warning-circle text-discord-red text-xl'
+                : 'ph-fill ph-check-circle text-discord-green text-xl';
+            toast.style.borderColor = isError ? '#da373c' : '#5865f2';
+
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            clearTimeout(window.toastTimeout);
+            window.toastTimeout = setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3200);
+        }
+
+        function openModal(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        function openConfirm(title, message, onConfirm) {
+            const titleEl = document.getElementById('confirmTitle');
+            const msgEl = document.getElementById('confirmMessage');
+            const btn = document.getElementById('confirmActionBtn');
+            if (titleEl) titleEl.textContent = title;
+            if (msgEl) msgEl.textContent = message;
+            pendingConfirmCallback = onConfirm;
+            if (btn) {
+                btn.onclick = () => {
+                    const cb = pendingConfirmCallback;
+                    pendingConfirmCallback = null;
+                    closeModal('confirmModal');
+                    if (typeof cb === 'function') cb();
+                };
+            }
+            openModal('confirmModal');
+        }
+
+        function switchTab(tabName) {
+            const tabs = ['roster', 'loa', 'resignations', 'terminations', 'logs', 'rules'];
+            const titles = {
+                roster: 'إدارة طاقم العمل',
+                loa: 'الإجازات والغياب (LOA)',
+                resignations: 'طلبات الاستقالة',
+                terminations: 'روم الفصل وسحب الرتب',
+                logs: 'سجل الترقيات والوارنات',
+                rules: 'نظام الرتب والقوانين'
+            };
+
+            tabs.forEach(t => {
+                const sec = document.getElementById(`tab-${t}`);
+                const nav = document.getElementById(`nav-${t}`);
+                if (sec) sec.classList.toggle('hidden', t !== tabName);
+                if (nav) nav.classList.toggle('tab-active', t === tabName);
+            });
+
+            const pageTitle = document.getElementById('pageTitle');
+            if (pageTitle && titles[tabName]) pageTitle.textContent = titles[tabName];
+
+            renderAll();
+        }
+
+        function populateRankFiltersAndSelects() {
+            const rankFilter = document.getElementById('rankFilter');
+            const newStaffRank = document.getElementById('newStaffRank');
+
+            if (rankFilter) {
+                const prev = rankFilter.value;
+                rankFilter.innerHTML = `<option value="ALL">جميع الرتب</option>` + RANKS.map(r =>
+                    `<option value="${r.id}">${r.name} (${r.arName})</option>`
+                ).join('');
+                if ([...rankFilter.options].some(o => o.value === prev)) rankFilter.value = prev;
+            }
+
+            if (newStaffRank) {
+                const prev = newStaffRank.value;
+                newStaffRank.innerHTML = RANKS.map(r =>
+                    `<option value="${r.id}">${r.name} — ${r.arName}</option>`
+                ).join('');
+                if ([...newStaffRank.options].some(o => o.value === prev)) newStaffRank.value = prev;
+            }
+        }
+
+        function renderStats() {
+            const totalStaff = appData.staff.length;
+            const readyPromo = appData.staff.filter(s => {
+                const r = RANKS[s.rank];
+                return r && r.nextPoints !== null && s.points >= r.nextPoints;
+            }).length;
+            const onLeave = appData.staff.filter(s => Boolean(s.loa)).length;
+            const totalWarnings = appData.staff.reduce((acc, s) => acc + (Number(s.warnings) || 0), 0);
+
+            const elTotal = document.getElementById('statTotalStaff');
+            const elPromo = document.getElementById('statReadyPromotion');
+            const elLeave = document.getElementById('statOnLeave');
+            const elWarn = document.getElementById('statTotalWarnings');
+
+            if (elTotal) elTotal.textContent = totalStaff;
+            if (elPromo) elPromo.textContent = readyPromo;
+            if (elLeave) elLeave.textContent = onLeave;
+            if (elWarn) elWarn.textContent = totalWarnings;
+
+            const pendingLoaCount = (appData.pendingLoas || []).length;
+            const pendingLoaBadge = document.getElementById('pendingLoaBadge');
+            if (pendingLoaBadge) {
+                pendingLoaBadge.textContent = pendingLoaCount;
+                pendingLoaBadge.classList.toggle('hidden', pendingLoaCount === 0);
+            }
+
+            const pendingResignCount = (appData.pendingResignations || []).length;
+            const pendingResignBadge = document.getElementById('pendingResignBadge');
+            if (pendingResignBadge) {
+                pendingResignBadge.textContent = pendingResignCount;
+                pendingResignBadge.classList.toggle('hidden', pendingResignCount === 0);
+            }
+
+            const dismissedCount = (appData.dismissedArchive || []).length;
+            const terminatedBadge = document.getElementById('terminatedCountBadge');
+            if (terminatedBadge) {
+                terminatedBadge.textContent = dismissedCount;
+                terminatedBadge.classList.toggle('hidden', dismissedCount === 0);
+            }
+        }
+
+        function getStaffAvatarUrl(member) {
+            if (member && member.avatar) return member.avatar;
+            const label = encodeURIComponent(((member && member.name) || 'DC').slice(0, 2));
+            return `https://placehold.co/96x96/5865f2/ffffff?text=${label}`;
+        }
+
+        async function fetchDiscordUserById(rawId) {
+            const cleanId = String(rawId || '').trim();
+            if (!/^\d{15,21}$/.test(cleanId)) {
+                throw new Error('أدخل Discord User ID صحيحاً (أرقام فقط)');
+            }
+            const res = await fetch(`https://discordlookup.mesalabs.io/v1/user/${cleanId}`);
+            if (!res.ok) {
+                throw new Error('تعذر العثور على حساب الديسكورد');
+            }
+            const data = await res.json();
+            const username = data.username || data.tag || `user_${cleanId}`;
+            const displayName = data.global_name || data.display_name || data.username || username;
+            const avatar = (data.avatar && data.avatar.link)
+                ? data.avatar.link
+                : `https://cdn.discordapp.com/embed/avatars/${Number(cleanId) % 5}.png`;
+            return { id: cleanId, username, displayName, avatar };
+        }
+
+        async function fetchDiscordProfile() {
+            const idInput = document.getElementById('newStaffDiscordId');
+            const statusEl = document.getElementById('discordFetchStatus');
+            const previewCard = document.getElementById('discordPreviewCard');
+            const btn = document.getElementById('fetchDiscordBtn');
+            if (!idInput) return;
+
+            if (btn) btn.disabled = true;
+            if (statusEl) {
+                statusEl.className = 'text-[11px] rounded-lg px-2.5 py-1.5 bg-discord-blurple/15 text-discord-blurple';
+                statusEl.textContent = 'جاري جلب بيانات الحساب من ديسكورد...';
+                statusEl.classList.remove('hidden');
+            }
+
+            try {
+                const profile = await fetchDiscordUserById(idInput.value);
+                document.getElementById('newStaffName').value = profile.displayName;
+                document.getElementById('newStaffUsername').value = profile.username;
+                document.getElementById('newStaffAvatar').value = profile.avatar;
+
+                if (previewCard) {
+                    document.getElementById('discordPreviewAvatar').src = profile.avatar;
+                    document.getElementById('discordPreviewDisplayName').textContent = profile.displayName;
+                    document.getElementById('discordPreviewUsername').textContent = `@${profile.username} • ${profile.id}`;
+                    previewCard.classList.remove('hidden');
+                    previewCard.classList.add('flex');
+                }
+                if (statusEl) {
+                    statusEl.className = 'text-[11px] rounded-lg px-2.5 py-1.5 bg-discord-green/15 text-discord-green';
+                    statusEl.textContent = 'تم جلب البيانات بنجاح';
+                }
+            } catch (err) {
+                if (statusEl) {
+                    statusEl.className = 'text-[11px] rounded-lg px-2.5 py-1.5 bg-discord-red/15 text-discord-red';
+                    statusEl.textContent = err.message || 'تعذر جلب البيانات';
+                }
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        function openAddStaffModal() {
+            if (!requireOwnerAccess('إضافة إداري جديد')) return;
+            populateRankFiltersAndSelects();
+            document.getElementById('newStaffDiscordId').value = '';
+            document.getElementById('newStaffName').value = '';
+            document.getElementById('newStaffUsername').value = '';
+            document.getElementById('newStaffAvatar').value = '';
+            document.getElementById('newStaffPoints').value = '0';
+            const statusEl = document.getElementById('discordFetchStatus');
+            const previewCard = document.getElementById('discordPreviewCard');
+            if (statusEl) statusEl.classList.add('hidden');
+            if (previewCard) {
+                previewCard.classList.add('hidden');
+                previewCard.classList.remove('flex');
+            }
+            openModal('addStaffModal');
+        }
+
+        function renderStaff() {
+            const grid = document.getElementById('staffGrid');
+            const tableBody = document.getElementById('staffTableBody');
+            if (!grid && !tableBody) return;
+
+            const query = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+            const rankVal = document.getElementById('rankFilter')?.value || 'ALL';
+            const sortVal = document.getElementById('sortFilter')?.value || 'rankDesc';
+            const canManage = canManageStaff();
+
+            let list = (appData.staff || []).filter(m => {
+                const matchesRank = rankVal === 'ALL' || String(m.rank) === String(rankVal);
+                const matchesQuery = !query ||
+                    (m.name && m.name.toLowerCase().includes(query)) ||
+                    (m.username && m.username.toLowerCase().includes(query)) ||
+                    (m.discordId && String(m.discordId).toLowerCase().includes(query));
+                return matchesRank && matchesQuery;
+            });
+
+            list.sort((a, b) => {
+                if (sortVal === 'pointsDesc') return (b.points || 0) - (a.points || 0);
+                if (sortVal === 'warningsDesc') return (b.warnings || 0) - (a.warnings || 0);
+                return (b.rank || 0) - (a.rank || 0) || (b.points || 0) - (a.points || 0);
+            });
+
+            if (!list.length) {
+                if (tableBody) {
+                    tableBody.innerHTML = `<tr><td colspan="6" class="py-6 px-4 text-center text-discord-muted">لا يوجد إداريون مطابقون للبحث أو الفلتر</td></tr>`;
+                }
+                if (grid) {
+                    grid.innerHTML = `<div class="col-span-full bg-discord-darker border border-white/10 rounded-2xl p-8 text-center text-sm text-discord-muted">لا يوجد إداريون مطابقون للبحث أو الفلتر</div>`;
+                }
+                return;
+            }
+
+            if (tableBody) {
+                tableBody.innerHTML = list.map(member => {
+                    const rankObj = RANKS[member.rank] || RANKS[0];
+                    const isMaxRank = member.rank >= RANKS.length - 1;
+                    const reqPoints = rankObj?.nextPoints || 3;
+                    const currentPoints = Number(member.points) || 0;
+                    const warningsCount = Number(member.warnings) || 0;
+
+                    return `
+                        <tr class="hover:bg-discord-hover/40 transition">
+                            <td class="py-3 px-4">
+                                <div class="flex items-center gap-2.5">
+                                    <img src="${getStaffAvatarUrl(member)}" alt="${member.name}" class="w-8 h-8 rounded-full object-cover bg-discord-darkest border border-white/10 shrink-0" onerror="this.src='https://placehold.co/80x80/5865f2/ffffff?text=DC'">
+                                    <div class="min-w-0">
+                                        <p class="font-bold text-white truncate">${member.name}</p>
+                                        <p class="text-[11px] font-mono text-discord-muted truncate" dir="ltr">@${member.username}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-3 px-4">
+                                <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-lg border inline-block ${rankObj.color}">${rankObj.name}</span>
+                            </td>
+                            <td class="py-3 px-4 font-extrabold text-white">
+                                ${isMaxRank ? `${currentPoints} نقطة` : `${currentPoints} / ${reqPoints}`}
+                            </td>
+                            <td class="py-3 px-4 font-extrabold ${warningsCount > 0 ? 'text-discord-red' : 'text-discord-muted'}">
+                                ${warningsCount}/3
+                            </td>
+                            <td class="py-3 px-4">
+                                ${member.loa
+                                    ? `<span class="bg-discord-yellow/15 text-discord-yellow font-bold px-2.5 py-0.5 rounded-full text-[11px]">إجازة</span>`
+                                    : `<span class="bg-discord-green/15 text-discord-green font-bold px-2.5 py-0.5 rounded-full text-[11px]">نشط</span>`
+                                }
+                            </td>
+                            <td class="py-3 px-4">
+                                ${canManage ? `
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <button onclick="openPointsModal('${member.id}')" class="bg-discord-blurple/20 hover:bg-discord-blurple/30 text-discord-blurple font-bold px-2.5 py-1 rounded-lg transition">نقاط</button>
+                                        <button onclick="promoteStaff('${member.id}')" ${isMaxRank ? 'disabled' : ''} class="${isMaxRank ? 'opacity-40 cursor-not-allowed bg-discord-darkest text-discord-muted' : 'bg-discord-green/20 hover:bg-discord-green/30 text-discord-green'} font-bold px-2.5 py-1 rounded-lg transition">ترقية</button>
+                                        <button onclick="demoteStaff('${member.id}')" ${member.rank <= 0 ? 'disabled' : ''} class="${member.rank <= 0 ? 'opacity-40 cursor-not-allowed bg-discord-darkest text-discord-muted' : 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-400'} font-bold px-2.5 py-1 rounded-lg transition">تنزيل</button>
+                                        <button onclick="openWarnModal('${member.id}')" class="bg-discord-red/20 hover:bg-discord-red/30 text-discord-red font-bold px-2.5 py-1 rounded-lg transition">وارن</button>
+                                        <button onclick="openDismissModal('${member.id}')" class="bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 font-bold px-2.5 py-1 rounded-lg transition">فصل</button>
+                                    </div>
+                                ` : `
+                                    <span class="text-[11px] text-discord-muted">للمراجعة فقط</span>
+                                `}
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            if (!grid) return;
+
+            grid.innerHTML = list.map(member => {
+                const rankObj = RANKS[member.rank] || RANKS[0];
+                const isMaxRank = member.rank >= RANKS.length - 1;
+                const reqPoints = rankObj?.nextPoints || 3;
+                const currentPoints = Number(member.points) || 0;
+                const isReadyToPromote = !isMaxRank && currentPoints >= reqPoints;
+                const progressPct = isMaxRank ? 100 : Math.min(100, Math.round((currentPoints / reqPoints) * 100));
+                const warningsCount = Number(member.warnings) || 0;
+
+                return `
+                    <div class="bg-discord-darker border ${isReadyToPromote ? 'border-discord-green/50' : 'border-white/10'} rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-md transition hover:border-white/20">
+                        <div class="space-y-3">
+                            <div class="flex items-start justify-between gap-3">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <img src="${getStaffAvatarUrl(member)}" alt="${member.name}" class="w-12 h-12 rounded-2xl object-cover bg-discord-darkest border border-white/10 shrink-0" onerror="this.src='https://placehold.co/96x96/5865f2/ffffff?text=DC'">
+                                    <div class="min-w-0">
+                                        <h4 class="font-extrabold text-white text-base truncate">${member.name}</h4>
+                                        <p class="text-xs font-mono text-discord-muted truncate" dir="ltr">@${member.username}</p>
+                                    </div>
+                                </div>
+                                <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-lg border shrink-0 ${rankObj.color}">${rankObj.name}</span>
+                            </div>
+
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-discord-muted">${rankObj.arName}</span>
+                                ${member.loa
+                                    ? `<span class="bg-discord-yellow/15 text-discord-yellow font-bold px-2.5 py-0.5 rounded-full">في إجازة حتى ${member.loa.end}</span>`
+                                    : `<span class="bg-discord-green/15 text-discord-green font-bold px-2.5 py-0.5 rounded-full">نشط</span>`
+                                }
+                            </div>
+
+                            <div class="bg-discord-darkest p-3 rounded-xl border border-white/5 space-y-2">
+                                <div class="flex items-center justify-between text-xs">
+                                    <span class="text-discord-muted font-semibold">النقاط</span>
+                                    <span class="font-extrabold ${isReadyToPromote ? 'text-discord-green' : 'text-white'}">
+                                        ${isMaxRank ? `${currentPoints} نقطة (أعلى رتبة)` : `${currentPoints} / ${reqPoints} نقاط للترقية`}
+                                    </span>
+                                </div>
+                                <div class="w-full h-2 rounded-full bg-discord-darker overflow-hidden">
+                                    <div class="h-full rounded-full transition-all ${isReadyToPromote ? 'bg-discord-green' : 'bg-discord-blurple'}" style="width: ${progressPct}%"></div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between text-xs px-1">
+                                <span class="text-discord-muted">الوارنات النشطة</span>
+                                <div class="flex items-center gap-1">
+                                    ${[0, 1, 2].map(i => `
+                                        <span class="w-3 h-3 rounded-full ${i < warningsCount ? 'bg-discord-red' : 'bg-discord-darkest border border-white/15'}"></span>
+                                    `).join('')}
+                                    <span class="mr-1.5 font-extrabold ${warningsCount > 0 ? 'text-discord-red' : 'text-discord-muted'}">${warningsCount}/3</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        ${canManage ? `
+                            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/5">
+                                <button onclick="openPointsModal('${member.id}')" class="bg-discord-blurple/15 hover:bg-discord-blurple/25 text-discord-blurple text-xs font-bold py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition">
+                                    <i class="ph-bold ph-star"></i>
+                                    <span>تعديل النقاط</span>
+                                </button>
+                                <button onclick="promoteStaff('${member.id}')" ${isMaxRank ? 'disabled' : ''} class="${isMaxRank ? 'opacity-40 cursor-not-allowed bg-discord-darkest text-discord-muted' : (isReadyToPromote ? 'bg-discord-green hover:bg-emerald-600 text-white shadow' : 'bg-discord-green/15 hover:bg-discord-green/25 text-discord-green')} text-xs font-bold py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition">
+                                    <i class="ph-bold ph-arrow-up-right"></i>
+                                    <span>${isReadyToPromote ? 'ترقية جاهزة!' : 'ترقية'}</span>
+                                </button>
+                                <button onclick="demoteStaff('${member.id}')" ${member.rank <= 0 ? 'disabled' : ''} class="${member.rank <= 0 ? 'opacity-40 cursor-not-allowed bg-discord-darkest text-discord-muted' : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-400'} text-xs font-bold py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition">
+                                    <i class="ph-bold ph-arrow-down-right"></i>
+                                    <span>تنزيل رتبة</span>
+                                </button>
+                                <button onclick="openWarnModal('${member.id}')" class="bg-discord-red/15 hover:bg-discord-red/25 text-discord-red text-xs font-bold py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition">
+                                    <i class="ph-bold ph-warning"></i>
+                                    <span>إعطاء وارن</span>
+                                </button>
+                                <button onclick="openDismissModal('${member.id}')" class="col-span-2 bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-bold py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition">
+                                    <i class="ph-bold ph-user-minus"></i>
+                                    <span>فصل وسحب رتبة</span>
+                                </button>
+                                <button onclick="deleteStaff('${member.id}')" class="col-span-2 bg-discord-darkest hover:bg-discord-red/15 text-discord-muted hover:text-discord-red text-xs font-bold py-2 px-3 rounded-xl flex items-center justify-center gap-1.5 transition">
+                                    <i class="ph-bold ph-trash"></i>
+                                    <span>حذف مباشر</span>
+                                </button>
+                            </div>
+                        ` : `
+                            <div class="pt-2 border-t border-white/5 text-[11px] text-discord-muted text-center">
+                                سجل دخولك كأونر أو إدارة ما فوق العليا للترقية والوارنات والفصل
+                            </div>
+                        `}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function handleAddStaff(e) {
+            e.preventDefault();
+            if (!requireOwnerAccess('إضافة إداري جديد')) return;
+
+            const discordId = (document.getElementById('newStaffDiscordId')?.value || '').trim();
+            const name = (document.getElementById('newStaffName')?.value || '').trim();
+            const username = (document.getElementById('newStaffUsername')?.value || '').trim().replace(/^@/, '');
+            const avatar = (document.getElementById('newStaffAvatar')?.value || '').trim();
+            const rank = parseInt(document.getElementById('newStaffRank')?.value || '0', 10);
+            const points = Math.max(0, parseInt(document.getElementById('newStaffPoints')?.value || '0', 10));
+
+            if (!name || !username) return;
+
+            const newMember = {
+                id: 'st-' + Date.now(),
+                name,
+                username,
+                discordId,
+                avatar,
+                rank: isNaN(rank) ? 0 : rank,
+                points: isNaN(points) ? 0 : points,
+                warnings: 0,
+                loa: null
+            };
+
+            appData.staff.push(newMember);
+            addLog('PROMOTION', 'انضمام إداري جديد', `تمت إضافة ${name} (@${username}) برتبة ${RANKS[newMember.rank]?.name || ''}`);
+            saveData();
+            closeModal('addStaffModal');
+            renderAll();
+            showToast(`تمت إضافة ${name} إلى الطاقم`);
+        }
+
+        function deleteStaff(id) {
+            if (!requireOwnerAccess('حذف إداري من الطاقم')) return;
+            const member = appData.staff.find(s => s.id === id);
+            if (!member) return;
+
+            openConfirm(
+                'حذف إداري من الطاقم',
+                `هل أنت متأكد من إزالة ${member.name} (@${member.username}) من قائمة الطاقم؟`,
+                () => {
+                    appData.staff = appData.staff.filter(s => s.id !== id);
+                    addLog('WARNING', 'إزالة إداري من الطاقم', `تم حذف ${member.name} (@${member.username}) من قائمة الإدارة`);
+                    saveData();
+                    renderAll();
+                    showToast(`تم حذف ${member.name}`);
+                }
+            );
+        }
+
+        function openPointsModal(staffId) {
+            if (!requireOwnerAccess('تعديل نقاط الإداري')) return;
+            const member = appData.staff.find(s => s.id === staffId);
+            if (!member) return;
+
+            document.getElementById('pointsStaffId').value = member.id;
+            document.getElementById('pointsStaffName').textContent = member.name;
+            document.getElementById('pointsAmount').value = '';
+            document.getElementById('pointsReason').value = '';
+            openModal('pointsModal');
+        }
+
+        function setPointsAmount(val) {
+            const input = document.getElementById('pointsAmount');
+            if (input) input.value = val;
+        }
+
+        function handlePointsSubmit(e) {
+            e.preventDefault();
+            if (!requireOwnerAccess('تعديل نقاط الإداري')) return;
+
+            const id = document.getElementById('pointsStaffId').value;
+            const amount = parseInt(document.getElementById('pointsAmount').value, 10);
+            const reason = document.getElementById('pointsReason').value.trim();
+
+            if (isNaN(amount) || amount === 0 || !reason) return;
+            const member = appData.staff.find(s => s.id === id);
+            if (!member) return;
+
+            member.points = Math.max(0, (Number(member.points) || 0) + amount);
+            const signText = amount > 0 ? `+${amount}` : `${amount}`;
+            addLog(
+                amount > 0 ? 'PROMOTION' : 'WARNING',
+                `تعديل نقاط (${signText})`,
+                `${member.name}: ${signText} نقطة — السبب: ${reason} (المجموع: ${member.points})`
+            );
+            saveData();
+            closeModal('pointsModal');
+            renderAll();
+            showToast(`تم تحديث نقاط ${member.name} (${signText})`);
+        }
+
+        function promoteStaff(staffId) {
+            if (!requireOwnerAccess('ترقية الإداري')) return;
+            const member = appData.staff.find(s => s.id === staffId);
+            if (!member) return;
+            if (member.rank >= RANKS.length - 1) {
+                showToast(`${member.name} في أعلى رتبة متاحة بالفعل`, true);
+                return;
+            }
+
+            const currentRankObj = RANKS[member.rank];
+            const nextRankObj = RANKS[member.rank + 1];
+            const reqPoints = currentRankObj?.nextPoints || 3;
+
+            openConfirm(
+                'تأكيد ترقية إداري',
+                `ترقية ${member.name} من رتبة ${currentRankObj.name} إلى ${nextRankObj.name}؟`,
+                () => {
+                    member.rank += 1;
+                    member.points = Math.max(0, (Number(member.points) || 0) - reqPoints);
+                    addLog('PROMOTION', 'ترقية إداري', `تمت ترقية ${member.name} إلى رتبة ${nextRankObj.name} (${nextRankObj.arName})`);
+                    saveData();
+                    renderAll();
+                    showToast(`مبروك! تمت ترقية ${member.name} إلى ${nextRankObj.name}`);
+                }
+            );
+        }
+
+        function demoteStaff(staffId) {
+            if (!requireOwnerAccess('تنزيل رتبة الإداري')) return;
+            const member = appData.staff.find(s => s.id === staffId);
+            if (!member) return;
+            if (member.rank <= 0) {
+                showToast(`${member.name} في أدنى رتبة بالفعل ولا يمكن تنزيله أكثر`, true);
+                return;
+            }
+
+            const currentRankObj = RANKS[member.rank];
+            const prevRankObj = RANKS[member.rank - 1];
+
+            openConfirm(
+                'تأكيد تنزيل رتبة إداري',
+                `تنزيل ${member.name} من رتبة ${currentRankObj.name} إلى ${prevRankObj.name}؟`,
+                () => {
+                    member.rank -= 1;
+                    member.points = 0;
+                    addLog('WARNING', 'تنزيل رتبة إداري', `تم تنزيل ${member.name} من رتبة ${currentRankObj.name} إلى ${prevRankObj.name} (${prevRankObj.arName})`);
+                    saveData();
+                    renderAll();
+                    showToast(`تم تنزيل ${member.name} إلى رتبة ${prevRankObj.name}`, true);
+                }
+            );
+        }
+
+        function openWarnModal(staffId) {
+            if (!requireOwnerAccess('إعطاء وارن إداري')) return;
+            const member = appData.staff.find(s => s.id === staffId);
+            if (!member) return;
+
+            document.getElementById('warnStaffId').value = member.id;
+            document.getElementById('warnStaffName').textContent = member.name;
+            document.getElementById('warnReason').value = '';
+            openModal('warnModal');
+        }
+
+        function handleWarnSubmit(e) {
+            e.preventDefault();
+            if (!requireOwnerAccess('إعطاء وارن إداري')) return;
+
+            const id = document.getElementById('warnStaffId').value;
+            const reason = document.getElementById('warnReason').value.trim();
+            if (!reason) return;
+
+            const member = appData.staff.find(s => s.id === id);
+            if (!member) return;
+
+            member.warnings = Math.min(3, (Number(member.warnings) || 0) + 1);
+            member.points = Math.max(0, (Number(member.points) || 0) - 1);
+
+            if (member.warnings >= 3) {
+                if (member.rank > 0) {
+                    const oldRank = RANKS[member.rank];
+                    member.rank -= 1;
+                    const newRank = RANKS[member.rank];
+                    member.warnings = 0;
+                    member.points = 0;
+                    addLog(
+                        'WARNING',
+                        'تنزيل رتبة بسبب 3 وارنات',
+                        `وصل ${member.name} إلى 3 وارنات فتم تنزيله من ${oldRank?.name || ''} إلى ${newRank?.name || ''} وتصفير الوارنات — السبب: ${reason}`
+                    );
+                    saveData();
+                    closeModal('warnModal');
+                    renderAll();
+                    showToast(`وصل ${member.name} لـ 3 وارنات وتم تنزيله إلى ${newRank?.name || ''}`, true);
+                    return;
+                } else {
+                    member.warnings = 0;
+                    addLog(
+                        'WARNING',
+                        'تراكم 3 وارنات في أدنى رتبة',
+                        `وصل ${member.name} إلى 3 وارنات وهو في أدنى رتبة وتم تصفير الوارنات — السبب: ${reason}`
+                    );
+                    saveData();
+                    closeModal('warnModal');
+                    renderAll();
+                    showToast(`وصل ${member.name} لـ 3 وارنات (أدنى رتبة) وتم تصفيرها`, true);
+                    return;
+                }
+            }
+
+            addLog('WARNING', `وارن إداري (${member.warnings}/3)`, `تم تسجيل وارن على ${member.name} وخصم 1 نقطة — السبب: ${reason}`);
+            saveData();
+            closeModal('warnModal');
+            renderAll();
+            showToast(`تم تسجيل وارن على ${member.name} وخصم 1 نقطة`, true);
+        }
+
+        function populateStaffSelect(selectId) {
+            const sel = document.getElementById(selectId);
+            if (!sel) return;
+            const loggedStaff = getLoggedInStaff();
+            sel.innerHTML = appData.staff.map(s =>
+                `<option value="${s.id}">${s.name} (@${s.username}) — ${RANKS[s.rank]?.name || ''}</option>`
+            ).join('');
+            if (loggedStaff && [...sel.options].some(o => o.value === loggedStaff.id)) {
+                sel.value = loggedStaff.id;
+            }
+        }
+
+        function openLoaModal() {
+            populateStaffSelect('loaStaffSelect');
+            const loggedStaff = getLoggedInStaff();
+            const idInput = document.getElementById('loaDiscordIdInput');
+            if (idInput) idInput.value = loggedStaff?.discordId || '';
+            const today = new Date().toISOString().split('T')[0];
+            const startInput = document.getElementById('loaStartDate');
+            const endInput = document.getElementById('loaEndDate');
+            const reasonInput = document.getElementById('loaReason');
+            if (startInput) startInput.value = today;
+            if (endInput) endInput.value = today;
+            if (reasonInput) reasonInput.value = '';
+            openModal('loaModal');
+        }
+
+        async function fetchDiscordForLoa() {
+            const input = document.getElementById('loaDiscordIdInput');
+            const btn = document.getElementById('fetchLoaDiscordBtn');
+            if (!input) return;
+            if (btn) btn.disabled = true;
+            try {
+                const profile = await fetchDiscordUserById(input.value);
+                const match = appData.staff.find(s =>
+                    (s.discordId && s.discordId === profile.id) ||
+                    (s.username && s.username.toLowerCase() === profile.username.toLowerCase())
+                );
+                if (match) {
+                    match.discordId = profile.id;
+                    match.avatar = profile.avatar;
+                    saveData();
+                    populateStaffSelect('loaStaffSelect');
+                    document.getElementById('loaStaffSelect').value = match.id;
+                    showToast(`تم التعرف على ${match.name}`);
+                } else {
+                    showToast(`تم جلب الحساب (${profile.displayName})، اختر اسمك من القائمة`, false);
+                }
+            } catch (err) {
+                showToast(err.message || 'تعذر التحقق', true);
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        function handleLoaSubmit(e) {
+            e.preventDefault();
+            const staffId = document.getElementById('loaStaffSelect').value;
+            const start = document.getElementById('loaStartDate').value;
+            const end = document.getElementById('loaEndDate').value;
+            const reason = document.getElementById('loaReason').value.trim();
+            const member = appData.staff.find(s => s.id === staffId);
+            if (!member || !start || !end || !reason) return;
+
+            appData.pendingLoas.unshift({
+                id: 'loa-' + Date.now(),
+                staffId: member.id,
+                staffName: member.name,
+                username: member.username,
+                avatar: member.avatar || '',
+                rankName: RANKS[member.rank]?.name || '',
+                start,
+                end,
+                reason,
+                submittedAt: getCurrentTimeString()
+            });
+
+            addLog('LOA', 'طلب إجازة جديد', `رفع ${member.name} طلب إجازة من ${start} إلى ${end} (${reason})`);
+            saveData();
+            closeModal('loaModal');
+            renderAll();
+            showToast('تم إرسال طلب الإجازة إلى قائمة المراجعة');
+        }
+
+        function approveLoaRequest(reqId) {
+            if (!requireOwnerAccess('قبول طلب الإجازة')) return;
+            const idx = appData.pendingLoas.findIndex(r => r.id === reqId);
+            if (idx === -1) return;
+            const req = appData.pendingLoas[idx];
+            const member = appData.staff.find(s => s.id === req.staffId);
+            if (member) {
+                member.loa = { start: req.start, end: req.end, reason: req.reason };
+            }
+            appData.pendingLoas.splice(idx, 1);
+            addLog('LOA', 'قبول طلب إجازة', `تمت الموافقة على إجازة ${req.staffName} حتى ${req.end}`);
+            saveData();
+            renderAll();
+            showToast(`تم قبول إجازة ${req.staffName}`);
+        }
+
+        function rejectLoaRequest(reqId) {
+            if (!requireOwnerAccess('رفض طلب الإجازة')) return;
+            const idx = appData.pendingLoas.findIndex(r => r.id === reqId);
+            if (idx === -1) return;
+            const req = appData.pendingLoas[idx];
+            appData.pendingLoas.splice(idx, 1);
+            addLog('LOA', 'رفض طلب إجازة', `تم رفض طلب إجازة ${req.staffName}`);
+            saveData();
+            renderAll();
+            showToast(`تم رفض طلب إجازة ${req.staffName}`, true);
+        }
+
+        function endStaffLoa(staffId) {
+            if (!requireOwnerAccess('إنهاء إجازة الإداري')) return;
+            const member = appData.staff.find(s => s.id === staffId);
+            if (!member || !member.loa) return;
+            member.loa = null;
+            addLog('LOA', 'عودة من إجازة', `تم إنهاء إجازة ${member.name} وعودته للعمل`);
+            saveData();
+            renderAll();
+            showToast(`تم إنهاء إجازة ${member.name}`);
+        }
+
+        function renderLoaTab() {
+            const pendingGrid = document.getElementById('pendingLoaGrid');
+            const activeGrid = document.getElementById('loaGrid');
+            const canApprove = canManageApprovals();
+
+            if (pendingGrid) {
+                if (!appData.pendingLoas.length) {
+                    pendingGrid.innerHTML = `<div class="col-span-full bg-discord-darker/60 border border-white/5 rounded-xl p-5 text-center text-xs text-discord-muted">لا توجد طلبات إجازة معلقة حالياً</div>`;
+                } else {
+                    pendingGrid.innerHTML = appData.pendingLoas.map(req => `
+                        <div class="bg-discord-darker border border-discord-blurple/30 rounded-2xl p-4 space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <h5 class="font-extrabold text-white text-sm">${req.staffName} <span class="text-xs font-mono text-discord-muted" dir="ltr">@${req.username}</span></h5>
+                                    <p class="text-[11px] text-discord-muted">${req.rankName} • ${req.submittedAt}</p>
+                                </div>
+                                <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-discord-blurple/15 text-discord-blurple">قيد المراجعة</span>
+                            </div>
+                            <div class="text-xs text-discord-text bg-discord-darkest p-3 rounded-xl space-y-1">
+                                <p><strong>الفترة:</strong> من ${req.start} إلى ${req.end}</p>
+                                <p><strong>السبب:</strong> ${req.reason}</p>
+                            </div>
+                            ${canApprove ? `
+                                <div class="flex justify-end gap-2">
+                                    <button onclick="rejectLoaRequest('${req.id}')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-discord-main hover:bg-discord-hover text-white transition">رفض</button>
+                                    <button onclick="approveLoaRequest('${req.id}')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-discord-green hover:bg-emerald-600 text-white transition">قبول الإجازة</button>
+                                </div>
+                            ` : `
+                                <div class="text-[11px] text-discord-muted">بانتظار قرار الإدارة ما فوق العليا</div>
+                            `}
+                        </div>
+                    `).join('');
+                }
+            }
+
+            if (activeGrid) {
+                const activeLoas = appData.staff.filter(s => Boolean(s.loa));
+                if (!activeLoas.length) {
+                    activeGrid.innerHTML = `<div class="col-span-full bg-discord-darker/60 border border-white/5 rounded-xl p-5 text-center text-xs text-discord-muted">لا يوجد إداريون في إجازة حالياً</div>`;
+                } else {
+                    activeGrid.innerHTML = activeLoas.map(m => `
+                        <div class="bg-discord-darker border border-discord-yellow/30 rounded-2xl p-4 flex flex-col justify-between gap-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-3">
+                                    <img src="${getStaffAvatarUrl(m)}" alt="${m.name}" class="w-10 h-10 rounded-full object-cover bg-discord-darkest" onerror="this.src='https://placehold.co/80x80/5865f2/ffffff?text=DC'">
+                                    <div>
+                                        <h5 class="font-bold text-white text-sm">${m.name}</h5>
+                                        <p class="text-xs text-discord-yellow">من ${m.loa.start} إلى ${m.loa.end}</p>
+                                    </div>
+                                </div>
+                                ${canApprove ? `
+                                    <button onclick="endStaffLoa('${m.id}')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-discord-yellow/20 hover:bg-discord-yellow/30 text-discord-yellow transition">إنهاء الإجازة</button>
+                                ` : ''}
+                            </div>
+                            <p class="text-xs text-discord-muted bg-discord-darkest p-2.5 rounded-xl">السبب: ${m.loa.reason}</p>
+                        </div>
+                    `).join('');
+                }
+            }
+        }
+
+        function openResignModal() {
+            populateStaffSelect('resignStaffSelect');
+            const loggedStaff = getLoggedInStaff();
+            const idInput = document.getElementById('resignDiscordIdInput');
+            if (idInput) idInput.value = loggedStaff?.discordId || '';
+            const today = new Date().toISOString().split('T')[0];
+            const dateInput = document.getElementById('resignDate');
+            const reasonInput = document.getElementById('resignReason');
+            if (dateInput) dateInput.value = today;
+            if (reasonInput) reasonInput.value = '';
+            openModal('resignModal');
+        }
+
+        async function fetchDiscordForResign() {
+            const input = document.getElementById('resignDiscordIdInput');
+            const btn = document.getElementById('fetchResignDiscordBtn');
+            if (!input) return;
+            if (btn) btn.disabled = true;
+            try {
+                const profile = await fetchDiscordUserById(input.value);
+                const match = appData.staff.find(s =>
+                    (s.discordId && s.discordId === profile.id) ||
+                    (s.username && s.username.toLowerCase() === profile.username.toLowerCase())
+                );
+                if (match) {
+                    match.discordId = profile.id;
+                    match.avatar = profile.avatar;
+                    saveData();
+                    populateStaffSelect('resignStaffSelect');
+                    document.getElementById('resignStaffSelect').value = match.id;
+                    showToast(`تم التعرف على ${match.name}`);
+                } else {
+                    showToast(`تم جلب الحساب (${profile.displayName})، اختر اسمك من القائمة`, false);
+                }
+            } catch (err) {
+                showToast(err.message || 'تعذر التحقق', true);
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        function handleResignSubmit(e) {
+            e.preventDefault();
+            const staffId = document.getElementById('resignStaffSelect').value;
+            const lastDay = document.getElementById('resignDate').value;
+            const reason = document.getElementById('resignReason').value.trim();
+            const member = appData.staff.find(s => s.id === staffId);
+            if (!member || !lastDay || !reason) return;
+
+            appData.pendingResignations.unshift({
+                id: 'res-' + Date.now(),
+                staffId: member.id,
+                staffName: member.name,
+                username: member.username,
+                avatar: member.avatar || '',
+                rankName: RANKS[member.rank]?.name || '',
+                lastDay,
+                reason,
+                submittedAt: getCurrentTimeString()
+            });
+
+            addLog('RESIGN', 'طلب استقالة جديد', `رفع ${member.name} طلب استقالة (آخر يوم عمل: ${lastDay})`);
+            saveData();
+            closeModal('resignModal');
+            renderAll();
+            showToast('تم رفع طلب الاستقالة بنجاح');
+        }
+
+        function approveResignation(reqId) {
+            if (!requireOwnerAccess('قبول طلب الاستقالة')) return;
+            const idx = appData.pendingResignations.findIndex(r => r.id === reqId);
+            if (idx === -1) return;
+            const req = appData.pendingResignations[idx];
+
+            appData.staff = appData.staff.filter(s => s.id !== req.staffId);
+            if (currentSession.mode === 'staff' && currentSession.staffId === req.staffId) {
+                currentSession = { mode: 'guest', staffId: null };
+                saveSession();
+            }
+
+            appData.resignedArchive.unshift({
+                id: 'arc-' + Date.now(),
+                staffName: req.staffName,
+                username: req.username,
+                rankName: req.rankName,
+                lastDay: req.lastDay,
+                reason: req.reason,
+                approvedAt: getCurrentTimeString()
+            });
+
+            appData.pendingResignations.splice(idx, 1);
+            addLog('RESIGN', 'قبول استقالة', `تم قبول استقالة ${req.staffName} ونقله إلى أرشيف المستقيلين`);
+            saveData();
+            renderAll();
+            showToast(`تم قبول استقالة ${req.staffName}`);
+        }
+
+        function rejectResignation(reqId) {
+            if (!requireOwnerAccess('رفض طلب الاستقالة')) return;
+            const idx = appData.pendingResignations.findIndex(r => r.id === reqId);
+            if (idx === -1) return;
+            const req = appData.pendingResignations[idx];
+            appData.pendingResignations.splice(idx, 1);
+            addLog('RESIGN', 'رفض طلب استقالة', `تم رفض طلب استقالة ${req.staffName}`);
+            saveData();
+            renderAll();
+            showToast(`تم رفض طلب استقالة ${req.staffName}`);
+        }
+
+        function renderResignationsTab() {
+            const pendingGrid = document.getElementById('pendingResignGrid');
+            const archiveGrid = document.getElementById('resignedArchiveGrid');
+            const canApprove = canManageApprovals();
+
+            if (pendingGrid) {
+                if (!appData.pendingResignations.length) {
+                    pendingGrid.innerHTML = `<div class="col-span-full bg-discord-darker/60 border border-white/5 rounded-xl p-5 text-center text-xs text-discord-muted">لا توجد طلبات استقالة معلقة حالياً</div>`;
+                } else {
+                    pendingGrid.innerHTML = appData.pendingResignations.map(req => `
+                        <div class="bg-discord-darker border border-discord-red/30 rounded-2xl p-4 space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <h5 class="font-extrabold text-white text-sm">${req.staffName} <span class="text-xs font-mono text-discord-muted" dir="ltr">@${req.username}</span></h5>
+                                    <p class="text-[11px] text-discord-muted">${req.rankName} • ${req.submittedAt}</p>
+                                </div>
+                                <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-discord-red/15 text-discord-red">قيد المراجعة</span>
+                            </div>
+                            <div class="text-xs text-discord-text bg-discord-darkest p-3 rounded-xl space-y-1">
+                                <p><strong>آخر يوم عمل:</strong> ${req.lastDay}</p>
+                                <p><strong>السبب:</strong> ${req.reason}</p>
+                            </div>
+                            ${canApprove ? `
+                                <div class="flex justify-end gap-2">
+                                    <button onclick="rejectResignation('${req.id}')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-discord-main hover:bg-discord-hover text-white transition">رفض</button>
+                                    <button onclick="approveResignation('${req.id}')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-discord-red hover:bg-red-600 text-white transition">قبول الاستقالة</button>
+                                </div>
+                            ` : `
+                                <div class="text-[11px] text-discord-muted">بانتظار قرار الإدارة ما فوق العليا</div>
+                            `}
+                        </div>
+                    `).join('');
+                }
+            }
+
+            if (archiveGrid) {
+                if (!appData.resignedArchive.length) {
+                    archiveGrid.innerHTML = `<div class="col-span-full bg-discord-darker/60 border border-white/5 rounded-xl p-5 text-center text-xs text-discord-muted">لا يوجد مستقلون في الأرشيف بعد</div>`;
+                } else {
+                    archiveGrid.innerHTML = appData.resignedArchive.map(item => `
+                        <div class="bg-discord-darker/80 border border-white/5 rounded-2xl p-4 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <h5 class="font-bold text-white text-sm">${item.staffName} <span class="text-xs font-mono text-discord-muted" dir="ltr">@${item.username}</span></h5>
+                                <span class="text-[11px] text-discord-muted">${item.rankName}</span>
+                            </div>
+                            <p class="text-xs text-discord-muted">آخر يوم عمل: ${item.lastDay} • ${item.approvedAt}</p>
+                            <p class="text-xs text-discord-text bg-discord-darkest p-2.5 rounded-xl">${item.reason}</p>
+                        </div>
+                    `).join('');
+                }
+            }
+        }
+
+        function openDismissModal(preselectedStaffId = '') {
+            if (!requireOwnerAccess('فصل إداري وسحب رتبته')) return;
+            const sel = document.getElementById('dismissStaffSelect');
+            if (!sel) return;
+
+            if (!appData.staff.length) {
+                showToast('لا يوجد إداريون نشطون في الطاقم حالياً', true);
+                return;
+            }
+
+            sel.innerHTML = appData.staff.map(s =>
+                `<option value="${s.id}">${s.name} (@${s.username}) — الرتبة الحالية: ${RANKS[s.rank]?.name || ''}</option>`
+            ).join('');
+
+            if (preselectedStaffId && [...sel.options].some(o => o.value === preselectedStaffId)) {
+                sel.value = preselectedStaffId;
+            }
+
+            const today = new Date().toISOString().split('T')[0];
+            const dateInput = document.getElementById('dismissDate');
+            const actionSelect = document.getElementById('dismissRoleAction');
+            const reasonInput = document.getElementById('dismissReason');
+            if (dateInput) dateInput.value = today;
+            if (actionSelect) actionSelect.value = 'REMOVED';
+            if (reasonInput) reasonInput.value = '';
+            openModal('dismissModal');
+        }
+
+        function handleDismissSubmit(e) {
+            e.preventDefault();
+            if (!requireOwnerAccess('فصل إداري وسحب رتبته')) return;
+
+            const staffId = document.getElementById('dismissStaffSelect')?.value;
+            const roleAction = document.getElementById('dismissRoleAction')?.value || 'REMOVED';
+            const dismissDate = document.getElementById('dismissDate')?.value || new Date().toISOString().split('T')[0];
+            const reason = (document.getElementById('dismissReason')?.value || '').trim();
+
+            const idx = appData.staff.findIndex(s => s.id === staffId);
+            if (idx === -1 || !reason) return;
+
+            const member = appData.staff[idx];
+            const removedRankName = RANKS[member.rank]?.name || 'رتبة إدارية';
+            const roleStatusLabel = roleAction === 'DEMOTED_TO_MEMBER'
+                ? `تم سحب رتبة (${removedRankName}) وتحويله لعضو`
+                : `تم سحب رتبة (${removedRankName}) بالكامل`;
+
+            appData.staff.splice(idx, 1);
+            if (currentSession.mode === 'staff' && currentSession.staffId === member.id) {
+                currentSession = { mode: 'guest', staffId: null };
+                saveSession();
+            }
+
+            if (!Array.isArray(appData.dismissedArchive)) appData.dismissedArchive = [];
+            appData.dismissedArchive.unshift({
+                id: 'dsm-' + Date.now(),
+                staffName: member.name,
+                username: member.username,
+                removedRankName,
+                roleStatusLabel,
+                dismissDate,
+                reason,
+                dismissedAt: getCurrentTimeString()
+            });
+
+            addLog('WARNING', 'فصل وسحب رتبة', `تم فصل ${member.name} (@${member.username}) — ${roleStatusLabel} — السبب: ${reason}`);
+            saveData();
+            closeModal('dismissModal');
+            renderAll();
+            showToast(`تم فصل ${member.name} وسحب رتبته`, true);
+        }
+
+        function renderTerminationsTab() {
+            const grid = document.getElementById('dismissedArchiveGrid');
+            if (!grid) return;
+
+            const list = Array.isArray(appData.dismissedArchive) ? appData.dismissedArchive : [];
+            if (!list.length) {
+                grid.innerHTML = `<div class="col-span-full bg-discord-darker/60 border border-white/5 rounded-xl p-6 text-center text-xs text-discord-muted">لا يوجد إداريون مفصولون في السجل حالياً</div>`;
+                return;
+            }
+
+            grid.innerHTML = list.map(item => `
+                <div class="bg-discord-darker border border-rose-500/25 rounded-2xl p-4 space-y-2.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <h5 class="font-extrabold text-white text-sm">${item.staffName} <span class="text-xs font-mono text-discord-muted" dir="ltr">@${item.username}</span></h5>
+                            <p class="text-[11px] text-rose-400 font-bold mt-0.5">${item.roleStatusLabel || `تم سحب رتبة ${item.removedRankName}`}</p>
+                        </div>
+                        <span class="text-[11px] text-discord-muted shrink-0">${item.dismissDate}</span>
+                    </div>
+                    <p class="text-xs text-discord-text bg-discord-darkest p-3 rounded-xl">السبب: ${item.reason}</p>
+                    <p class="text-[10px] text-discord-muted">تم التنفيذ: ${item.dismissedAt}</p>
+                </div>
+            `).join('');
+        }
+
+        function filterLogs(type) {
+            currentLogFilter = type;
+            document.querySelectorAll('.log-filter-btn').forEach(btn => {
+                const active = btn.getAttribute('data-filter') === type;
+                btn.className = active
+                    ? 'log-filter-btn bg-discord-blurple text-white px-4 py-1.5 rounded-lg text-sm font-medium transition'
+                    : 'log-filter-btn bg-discord-darkest text-discord-muted hover:text-white px-4 py-1.5 rounded-lg text-sm font-medium transition';
+            });
+            renderLogs();
+        }
+
+        function renderLogs() {
+            const container = document.getElementById('logsContainer');
+            if (!container) return;
+
+            const logs = currentLogFilter === 'ALL'
+                ? appData.logs
+                : appData.logs.filter(l => l.type === currentLogFilter);
+
+            if (!logs.length) {
+                container.innerHTML = `<div class="bg-discord-darker border border-white/10 rounded-2xl p-8 text-center text-sm text-discord-muted">لا توجد سجلات في هذا القسم</div>`;
+                return;
+            }
+
+            const badgeMap = {
+                PROMOTION: { label: 'ترقية / نقاط', cls: 'bg-discord-green/15 text-discord-green' },
+                WARNING: { label: 'وارن / خصم', cls: 'bg-discord-red/15 text-discord-red' },
+                LOA: { label: 'إجازة', cls: 'bg-discord-yellow/15 text-discord-yellow' },
+                RESIGN: { label: 'استقالة', cls: 'bg-purple-500/15 text-purple-300' }
+            };
+
+            container.innerHTML = logs.map(log => {
+                const b = badgeMap[log.type] || { label: log.type, cls: 'bg-discord-main text-white' };
+                return `
+                    <div class="bg-discord-darker border border-white/10 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2">
+                                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${b.cls}">${b.label}</span>
+                                <h5 class="font-bold text-white text-sm">${log.title}</h5>
+                            </div>
+                            <p class="text-xs text-discord-text">${log.desc}</p>
+                        </div>
+                        <span class="text-xs text-discord-muted shrink-0">${log.time}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function clearLogs() {
+            if (!requireOwnerAccess('مسح السجل بالكامل')) return;
+            openConfirm('مسح السجل بالكامل', 'هل تريد حذف جميع السجلات المحفوظة؟', () => {
+                appData.logs = [];
+                saveData();
+                renderLogs();
+                showToast('تم مسح السجل');
+            });
+        }
+
+        function renderRolesTab() {
+            const listEl = document.getElementById('ranksGuideList');
+            if (!listEl) return;
+            const canManage = canManageRolesAndRules();
+
+            listEl.innerHTML = RANKS.map((r, idx) => {
+                const isTop = idx === RANKS.length - 1;
+                return `
+                    <div class="bg-discord-darkest border border-white/5 rounded-xl p-3.5 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg border ${r.color}">${r.name}</span>
+                                <span class="text-xs font-bold text-white">${r.arName}</span>
+                            </div>
+                            <p class="text-[11px] text-discord-muted mt-1">
+                                ${isTop ? 'أعلى رتبة في سلم الإدارة' : `يتطلب ${r.nextPoints || 3} نقاط للترقية للرتبة التالية`}
+                            </p>
+                        </div>
+                        ${canManage ? `
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button onclick="openEditRoleModal(${idx})" title="تعديل الرول" class="p-2 rounded-lg bg-discord-darker hover:bg-discord-hover text-discord-muted hover:text-white transition">
+                                    <i class="ph ph-pencil-simple text-sm"></i>
+                                </button>
+                                ${RANKS.length > 1 ? `
+                                    <button onclick="deleteRole(${idx})" title="حذف الرول" class="p-2 rounded-lg bg-discord-darker hover:bg-discord-red/20 text-discord-muted hover:text-discord-red transition">
+                                        <i class="ph ph-trash text-sm"></i>
+                                    </button>
+                                ` : ''}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openAddRoleModal() {
+            if (!requireOwnerAccess('إضافة رول جديد')) return;
+            document.getElementById('roleModalTitle').textContent = 'إضافة رول جديد';
+            document.getElementById('editRoleIndex').value = '';
+            document.getElementById('roleNameInput').value = '';
+            document.getElementById('roleArNameInput').value = '';
+            document.getElementById('roleNextPointsInput').value = '3';
+            document.getElementById('roleColorInput').value = 'blue';
+            openModal('roleModal');
+        }
+
+        function openEditRoleModal(idx) {
+            if (!requireOwnerAccess('تعديل رول')) return;
+            const role = RANKS[idx];
+            if (!role) return;
+            document.getElementById('roleModalTitle').textContent = 'تعديل الرول';
+            document.getElementById('editRoleIndex').value = String(idx);
+            document.getElementById('roleNameInput').value = role.name || '';
+            document.getElementById('roleArNameInput').value = role.arName || '';
+            document.getElementById('roleNextPointsInput').value = role.nextPoints ?? '';
+            document.getElementById('roleColorInput').value = role.colorKey || 'blue';
+            openModal('roleModal');
+        }
+
+        function handleRoleSubmit(e) {
+            e.preventDefault();
+            if (!requireOwnerAccess('حفظ الرول')) return;
+
+            const editIdxRaw = document.getElementById('editRoleIndex').value;
+            const name = document.getElementById('roleNameInput').value.trim();
+            const arName = document.getElementById('roleArNameInput').value.trim();
+            const ptsRaw = document.getElementById('roleNextPointsInput').value;
+            const colorKey = document.getElementById('roleColorInput').value;
+            if (!name || !arName) return;
+
+            const parsedPts = ptsRaw === '' ? 3 : Math.max(1, parseInt(ptsRaw, 10) || 3);
+            const newRoleObj = {
+                name,
+                arName,
+                colorKey,
+                color: ROLE_COLORS[colorKey] || ROLE_COLORS.blue,
+                nextPoints: parsedPts
+            };
+
+            if (editIdxRaw !== '') {
+                const idx = parseInt(editIdxRaw, 10);
+                if (appData.ranks[idx]) {
+                    appData.ranks[idx] = { ...appData.ranks[idx], ...newRoleObj };
+                }
+            } else {
+                appData.ranks.push(newRoleObj);
+            }
+
+            syncRanksFromData();
+            saveData();
+            closeModal('roleModal');
+            renderAll();
+            showToast('تم حفظ الرول بنجاح');
+        }
+
+        function deleteRole(idx) {
+            if (!requireOwnerAccess('حذف رول')) return;
+            if (appData.ranks.length <= 1) {
+                showToast('يجب الإبقاء على رول واحد على الأقل', true);
+                return;
+            }
+            const target = appData.ranks[idx];
+            openConfirm('حذف رول', `هل أنت متأكد من حذف رول "${target?.name || ''}"؟`, () => {
+                appData.ranks.splice(idx, 1);
+                syncRanksFromData();
+                saveData();
+                renderAll();
+                showToast('تم حذف الرول');
+            });
+        }
+
+        function renderRulesTab() {
+            const rulesEl = document.getElementById('rulesGuideList');
+            if (!rulesEl) return;
+            const canManage = canManageRolesAndRules();
+
+            if (!appData.rules || appData.rules.length === 0) {
+                rulesEl.innerHTML = `<div class="text-center text-xs text-discord-muted py-8">لا توجد بنود في روم القوانين حالياً</div>`;
+                return;
+            }
+
+            const badgeStyles = {
+                positive: 'bg-discord-green/15 text-discord-green border-discord-green/25',
+                negative: 'bg-discord-red/15 text-discord-red border-discord-red/25',
+                neutral: 'bg-discord-blurple/15 text-discord-blurple border-discord-blurple/25'
+            };
+
+            rulesEl.innerHTML = appData.rules.map((rule, index) => {
+                const bCls = badgeStyles[rule.type] || badgeStyles.neutral;
+                return `
+                    <div class="bg-discord-darker border border-white/10 rounded-xl p-4 space-y-2">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-6 h-6 rounded-lg bg-discord-darkest text-discord-blurple text-xs font-extrabold flex items-center justify-center shrink-0">${index + 1}</span>
+                                <h5 class="font-bold text-white text-sm">${rule.title}</h5>
+                            </div>
+                            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border shrink-0 ${bCls}">${rule.badge || ''}</span>
+                        </div>
+                        ${rule.desc ? `<p class="text-xs text-discord-muted leading-relaxed pr-8">${rule.desc}</p>` : ''}
+                        ${canManage ? `
+                            <div class="flex justify-end gap-2 pt-1">
+                                <button onclick="openEditRuleModal('${rule.id}')" class="text-xs text-discord-muted hover:text-white px-2.5 py-1 rounded-lg bg-discord-darkest transition">تعديل</button>
+                                <button onclick="deleteRule('${rule.id}')" class="text-xs text-discord-red hover:bg-discord-red/15 px-2.5 py-1 rounded-lg bg-discord-darkest transition">حذف</button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openAddRuleModal() {
+            if (!requireOwnerAccess('إضافة قانون في الروم')) return;
+            document.getElementById('ruleModalTitle').textContent = 'إضافة قانون إلى روم الإدارة';
+            document.getElementById('editRuleId').value = '';
+            document.getElementById('ruleTitleInput').value = '';
+            document.getElementById('ruleDescInput').value = '';
+            document.getElementById('ruleBadgeInput').value = '';
+            document.getElementById('ruleTypeInput').value = 'positive';
+            openModal('ruleModal');
+        }
+
+        function openEditRuleModal(ruleId) {
+            if (!requireOwnerAccess('تعديل قانون في الروم')) return;
+            const rule = appData.rules.find(r => r.id === ruleId);
+            if (!rule) return;
+            document.getElementById('ruleModalTitle').textContent = 'تعديل القانون';
+            document.getElementById('editRuleId').value = rule.id;
+            document.getElementById('ruleTitleInput').value = rule.title || '';
+            document.getElementById('ruleDescInput').value = rule.desc || '';
+            document.getElementById('ruleBadgeInput').value = rule.badge || '';
+            document.getElementById('ruleTypeInput').value = rule.type || 'neutral';
+            openModal('ruleModal');
+        }
+
+        function handleRuleSubmit(e) {
+            e.preventDefault();
+            if (!requireOwnerAccess('حفظ القانون')) return;
+
+            const editId = document.getElementById('editRuleId').value;
+            const title = document.getElementById('ruleTitleInput').value.trim();
+            const desc = document.getElementById('ruleDescInput').value.trim();
+            const badge = document.getElementById('ruleBadgeInput').value.trim();
+            const type = document.getElementById('ruleTypeInput').value;
+            if (!title || !badge) return;
+
+            if (editId) {
+                const target = appData.rules.find(r => r.id === editId);
+                if (target) {
+                    target.title = title;
+                    target.desc = desc;
+                    target.badge = badge;
+                    target.type = type;
+                }
+            } else {
+                appData.rules.push({
+                    id: 'rule-' + Date.now(),
+                    title,
+                    desc,
+                    badge,
+                    type
+                });
+            }
+
+            saveData();
+            closeModal('ruleModal');
+            renderRulesTab();
+            showToast('تم تحديث روم القوانين');
+        }
+
+        function deleteRule(ruleId) {
+            if (!requireOwnerAccess('حذف قانون من الروم')) return;
+            openConfirm('حذف بند من القوانين', 'هل تريد حذف هذا البند من روم القوانين؟', () => {
+                appData.rules = appData.rules.filter(r => r.id !== ruleId);
+                saveData();
+                renderRulesTab();
+                showToast('تم حذف البند');
+            });
+        }
+
+        function openEditServerModal() {
+            if (!requireOwnerAccess('تعديل اسم السيرفر')) return;
+            const input = document.getElementById('serverNameInput');
+            if (input) input.value = appData.serverName || '';
+            openModal('editServerModal');
+        }
+
+        function saveServerName() {
+            if (!requireOwnerAccess('تعديل اسم السيرفر')) return;
+            const input = document.getElementById('serverNameInput');
+            const name = (input?.value || '').trim();
+            if (!name) return;
+            appData.serverName = name;
+            saveData();
+            closeModal('editServerModal');
+            renderServerName();
+            showToast('تم تحديث اسم السيرفر');
+        }
+
+        function renderServerName() {
+            const el = document.getElementById('serverNameDisplay');
+            if (el) el.textContent = appData.serverName || 'كيميونتي الأساطير';
+        }
+
+        function exportData() {
+            if (!requireOwnerAccess('تصدير نسخة البيانات')) return;
+            const dataStr = JSON.stringify(appData, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `discord-staff-backup-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('تم تصدير النسخة الاحتياطية');
+        }
+
+        function importData(event) {
+            if (!requireOwnerAccess('استيراد نسخة البيانات')) return;
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed || !Array.isArray(parsed.staff)) {
+                        showToast('ملف النسخة الاحتياطية غير صالح', true);
+                        return;
+                    }
+                    appData = {
+                        ...JSON.parse(JSON.stringify(DEFAULT_DATA)),
+                        ...parsed
+                    };
+                    syncRanksFromData();
+                    saveData();
+                    renderAll();
+                    showToast('تم استيراد البيانات بنجاح');
+                } catch (err) {
+                    showToast('تعذر قراءة ملف JSON', true);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function openResetModal() {
+            if (!requireOwnerAccess('استعادة البيانات الافتراضية')) return;
+            openConfirm(
+                'استعادة البيانات الافتراضية',
+                'سيتم إرجاع الطاقم والرولات والقوانين والسجل إلى القيم الافتراضية. هل أنت متأكد؟',
+                () => {
+                    appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+                    syncRanksFromData();
+                    saveData();
+                    renderAll();
+                    showToast('تمت استعادة البيانات الافتراضية');
+                }
+            );
+        }
+
+        function renderAll() {
+            renderServerName();
+            renderSessionBox();
+            populateRankFiltersAndSelects();
+            renderStats();
+            renderStaff();
+            renderLoaTab();
+            renderResignationsTab();
+            renderTerminationsTab();
+            renderLogs();
+            renderRolesTab();
+            renderRulesTab();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            loadSession();
+            renderAll();
+        });
+    </script>
+</body>
+</html>
