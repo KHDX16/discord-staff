@@ -422,14 +422,18 @@
             </div>
 
             <form onsubmit="handleStaffLogin(event)" class="space-y-3.5 bg-discord-darkest p-4 rounded-xl border border-white/5">
-                <p class="text-xs font-extrabold text-white">1. دخول إداري من الطاقم</p>
-                <p class="text-[11px] text-discord-muted">أدخل يوزر الديسكورد أو الـ Discord ID الخاص بك لتسجيل الدخول ورفع الإجازات/الاستقالات.</p>
+                <p class="text-xs font-extrabold text-white">1. دخول إداري (تسجيل دخول مباشر)</p>
+                <p class="text-[11px] text-discord-muted">اكتب يوزر الديسكورد الخاص بك للدخول فوراً (وإذا لم تكن مضافاً سيتم تسجيلك تلقائياً في الطاقم).</p>
+                <div>
+                    <label class="block text-xs font-bold text-discord-muted mb-1">اسمك في السيرفر (اختياري للجديد)</label>
+                    <input type="text" id="loginStaffDisplayName" placeholder="مثال: أحمد" class="w-full bg-discord-darker text-white rounded-xl px-3.5 py-2 text-xs border border-white/10 focus:outline-none focus:border-discord-blurple">
+                </div>
                 <div>
                     <label class="block text-xs font-bold text-discord-muted mb-1">يوزر الديسكورد أو Discord User ID</label>
-                    <input type="text" id="loginStaffIdentifier" required placeholder="مثال: sultan.dev أو 123456789012345678" class="w-full bg-discord-darker text-white rounded-xl px-3.5 py-2.5 text-xs border border-white/10 focus:outline-none focus:border-discord-blurple" dir="ltr">
+                    <input type="text" id="loginStaffIdentifier" required placeholder="مثال: ahmed_99 أو 123456789012345678" class="w-full bg-discord-darker text-white rounded-xl px-3.5 py-2.5 text-xs border border-white/10 focus:outline-none focus:border-discord-blurple" dir="ltr">
                 </div>
                 <button type="submit" class="w-full bg-discord-blurple hover:bg-discord-blurpleHover text-white font-bold py-2.5 rounded-xl text-xs transition">
-                    دخول كإداري
+                    دخول مباشر
                 </button>
             </form>
 
@@ -1038,10 +1042,14 @@
         }
 
         function openLoginModal() {
+            const nameInput = document.getElementById('loginStaffDisplayName');
             const staffInput = document.getElementById('loginStaffIdentifier');
             const ownerInput = document.getElementById('loginOwnerIdentifier');
             const pinInput = document.getElementById('loginOwnerPin');
             const loggedStaff = getLoggedInStaff();
+            if (nameInput) {
+                nameInput.value = loggedStaff ? (loggedStaff.name || '') : '';
+            }
             if (staffInput) {
                 staffInput.value = loggedStaff ? (loggedStaff.discordId || loggedStaff.username || '') : '';
             }
@@ -1056,23 +1064,43 @@
 
         function handleStaffLogin(e) {
             e.preventDefault();
-            const raw = (document.getElementById('loginStaffIdentifier')?.value || '').trim().toLowerCase();
+            const customName = (document.getElementById('loginStaffDisplayName')?.value || '').trim();
+            const rawInput = (document.getElementById('loginStaffIdentifier')?.value || '').trim();
+            const raw = rawInput.toLowerCase();
             if (!raw) return;
-            const cleanUsername = raw.replace(/^@/, '');
-            const matched = (appData.staff || []).find(s =>
+            const cleanUsername = rawInput.replace(/^@/, '').trim();
+            const cleanUsernameLower = cleanUsername.toLowerCase();
+
+            let matched = (appData.staff || []).find(s =>
                 (s.discordId && String(s.discordId).trim() === raw) ||
-                (s.username && String(s.username).trim().toLowerCase() === cleanUsername) ||
+                (s.username && String(s.username).trim().toLowerCase() === cleanUsernameLower) ||
                 (s.name && String(s.name).trim().toLowerCase() === raw)
             );
+
             if (!matched) {
-                showToast('لم يتم العثور على إداري بهذا اليوزر أو Discord ID في الطاقم', true);
-                return;
+                const isNumericId = /^\d{15,21}$/.test(cleanUsername);
+                const generatedName = customName || (isNumericId ? `إداري_${cleanUsername.slice(-4)}` : cleanUsername);
+                matched = {
+                    id: 'st-' + Date.now(),
+                    name: generatedName,
+                    username: isNumericId ? `user_${cleanUsername.slice(-4)}` : cleanUsername,
+                    discordId: isNumericId ? cleanUsername : '',
+                    avatar: '',
+                    rank: 0,
+                    points: 0,
+                    warnings: 0,
+                    loa: null
+                };
+                appData.staff.push(matched);
+                addLog('PROMOTION', 'دخول وتسجيل إداري', `سجّل ${matched.name} (@${matched.username}) دخوله وانضم للطاقم برتبة ${RANKS[0]?.name || 'Trial Mod'}`);
+                saveData();
             }
+
             currentSession = { mode: 'staff', staffId: matched.id };
             saveSession();
             closeModal('loginModal');
             renderAll();
-            showToast(`تم تسجيل الدخول بحساب ${matched.name}`);
+            showToast(`أهلاً بك ${matched.name}، تم تسجيل دخولك بنجاح`);
         }
 
         function handleOwnerLogin(e) {
